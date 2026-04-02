@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "anon_requests"
+dynamic = ["version", "dependencies"]
+description = "anonymous requests via proxy/tor"
+license = {text = "Apache-2.0"}
+authors = [{name = "JarbasAI", email = "jarbasai@mailfence.com"}]
+readme = "README.md"
+requires-python = ">=3.9"
+
+[project.urls]
+Homepage = "https://github.com/OpenJarbas/anon_requests"
+
+[tool.setuptools.dynamic]
+version = {attr = "anon_requests.version.__version__"}
+dependencies = {file = ["requirements.txt"]}
+
+[tool.setuptools.packages.find]
+where = ["."]

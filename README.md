@@ -50,6 +50,26 @@ with RotatingTorSession(proxy_port=9050, ctrl_port=9051,
         print(response.text)  # not your IP address, different every time
 ```
 
+## Custom transport
+
+Every session accepts a `session_factory` — any callable returning a
+`requests.Session` (the default is `requests.Session`). Rotation and proxy/Tor
+settings are applied to whatever session the factory returns, so you can layer
+a custom transport (for example an anti-bot session that bypasses Cloudflare)
+under the rotation.
+
+```python
+from anon_requests import RotatingProxySession, ProxyType
+
+# any requests.Session subclass works here
+with RotatingProxySession(
+        proxy_type=ProxyType.SOCKS5,
+        session_factory=lambda: MyAntiBotSession()) as session:
+    response = session.get('https://ipecho.net/plain', timeout=5)
+```
+
+See [examples/composable_transport.py](./examples/composable_transport.py).
+
 ## Proxy Sources
 
 Proxies are scrapped from the following websites

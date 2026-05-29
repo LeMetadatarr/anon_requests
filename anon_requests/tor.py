@@ -1,17 +1,30 @@
+from __future__ import annotations
+
+import time
+from typing import Any, Callable
+
+import requests
 import stem
 from stem.control import Controller
 from stem.process import launch_tor_with_config
-import time
-import requests
+
 from anon_requests.base_session import BaseSession
 
 
 class TorSession(BaseSession):
-    def __init__(self,
-                 proxy_port=9050,
-                 ctrl_port=9051,
-                 password=None):
+    """A session routed through Tor, with control over the Tor circuit.
 
+    If no Tor process is already listening on the given ports a new one is
+    launched and owned by this session.
+    """
+
+    def __init__(
+        self,
+        proxy_port: int = 9050,
+        ctrl_port: int = 9051,
+        password: str | None = None,
+        session_factory: Callable[[], requests.Session] = requests.Session,
+    ) -> None:
         self.proxy_port = proxy_port
         self.ctrl_port = ctrl_port
 
@@ -22,71 +35,77 @@ class TorSession(BaseSession):
         self.ctrl = Controller.from_port(port=self.ctrl_port)
         self.ctrl.authenticate(password=password)
 
-        super(TorSession, self).__init__()
+        super().__init__(session_factory=session_factory)
 
-    def refresh_session(self):
-        self.session = requests.Session()
+    def refresh_session(self) -> None:
+        """Build a fresh session bound to the local Tor SOCKS proxy."""
+        self.session = self._session_factory()
         self.session.proxies.update({
-            'http': 'socks5://localhost:%d' % self.proxy_port,
-            'https': 'socks5://localhost:%d' % self.proxy_port,
+            "http": f"socks5://localhost:{self.proxy_port}",
+            "https": f"socks5://localhost:{self.proxy_port}",
         })
 
-    def rotate_identity(self):
+    def rotate_identity(self) -> None:
+        """Request a new Tor circuit and rebuild the session."""
         self._new_circuit_async()
         time.sleep(self.ctrl.get_newnym_wait())
         self.refresh_session()
 
-    def _tor_process_exists(self):
+    def _tor_process_exists(self) -> bool:
         try:
             ctrl = Controller.from_port(port=self.ctrl_port)
             ctrl.close()
             return True
-        except:
+        except Exception:
             return False
 
     def _launch_tor(self):
         return launch_tor_with_config(
             config={
-                'SocksPort': str(self.proxy_port),
-                'ControlPort': str(self.ctrl_port)
+                "SocksPort": str(self.proxy_port),
+                "ControlPort": str(self.ctrl_port),
             },
-            take_ownership=True)
+            take_ownership=True,
+        )
 
-    def close(self):
+    def close(self) -> None:
+        """Close the session, controller, and any owned Tor process."""
         try:
             self.session.close()
-        except:
+        except Exception:
             pass
 
         try:
             self.ctrl.close()
-        except:
+        except Exception:
             pass
 
         if self._tor_proc:
             self._tor_proc.terminate()
 
-    def _new_circuit_async(self):
+    def _new_circuit_async(self) -> None:
         self.ctrl.signal(stem.Signal.NEWNYM)
 
 
 class RotatingTorSession(TorSession):
-    def get(self, *args, **kwargs):
+    """A :class:`TorSession` that rotates the circuit before every request."""
+
+    def get(self, *args: Any, **kwargs: Any) -> requests.Response:
         self.rotate_identity()
         return super().get(*args, **kwargs)
 
-    def post(self, *args, **kwargs):
+    def post(self, *args: Any, **kwargs: Any) -> requests.Response:
         self.rotate_identity()
         return super().post(*args, **kwargs)
 
-    def put(self, *args, **kwargs):
+    def put(self, *args: Any, **kwargs: Any) -> requests.Response:
         self.rotate_identity()
         return super().put(*args, **kwargs)
 
-    def patch(self, *args, **kwargs):
+    def patch(self, *args: Any, **kwargs: Any) -> requests.Response:
         self.rotate_identity()
         return super().patch(*args, **kwargs)
 
-    def delete(self, *args, **kwargs):
+    def delete(self, *args: Any, **kwargs: Any) -> requests.Response:
         self.rotate_identity()
         return super().delete(*args, **kwargs)

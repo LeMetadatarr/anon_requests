@@ -1,8 +1,12 @@
 # Changelog
 
-## [Unreleased](https://github.com/TigreGotico/anon_requests/tree/HEAD)
+## [1.0.0a1](https://github.com/TigreGotico/anon_requests/tree/1.0.0a1) (2026-05-29)
 
-[Full Changelog](https://github.com/TigreGotico/anon_requests/compare/47a6688e1ea768adc09f53b9b00115bf67068216...HEAD)
+[Full Changelog](https://github.com/TigreGotico/anon_requests/compare/47a6688e1ea768adc09f53b9b00115bf67068216...1.0.0a1)
+
+**Breaking changes:**
+
+- feat!: Modernize packaging, CI, and add pluggable transport \(session\_factory\) [\#6](https://github.com/TigreGotico/anon_requests/pull/6) ([JarbasAl](https://github.com/JarbasAl))
 
 **Merged pull requests:**
 

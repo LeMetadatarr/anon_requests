@@ -3,10 +3,20 @@
 ## Where proxies come from
 
 By default a `ProxySession`/`RotatingProxySession` uses `ProxyLeech`, which
-concurrently scrapes several public proxy lists (free-proxy.cz,
-free-proxy-list.net, socks-proxy.net, sslproxies.org, proxydb, proxynova,
-pubproxy, spys.me/.one, ssh-ocean, …) and merges them. These are **free public
-proxies**: abundant but unreliable and short-lived. Plan for churn.
+concurrently scrapes many public proxy lists and merges them:
+
+- **HTML/JS scrapers** — free-proxy.cz, free-proxy-list.net, socks-proxy.net,
+  sslproxies.org, proxydb, proxynova, spys.me/.one, ssh-ocean, hidemyname.
+- **JSON / text APIs** — proxyscrape (http/socks4/socks5), geonode, pubproxy.
+- **GitHub community aggregator lists** — TheSpeedX/PROXY-List,
+  monosans/proxy-list (text + JSON), proxifly/free-proxy-list,
+  jetkai/proxy-list, hookzof/socks5_list, roosterkid/openproxylist,
+  sunny9577/proxy-scraper, zloi-user/hideip.me.
+
+These are **free public proxies**: abundant but unreliable and short-lived.
+Plan for churn. Each source parses defensively — a dead site, changed layout,
+or junk line yields fewer/zero proxies from that source rather than breaking the
+leech.
 
 ## Filtering
 

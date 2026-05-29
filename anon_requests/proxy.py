@@ -25,6 +25,31 @@ from anon_requests.proxy_sources.pubproxy import PubProxy
 from anon_requests.proxy_sources.spysme import SpysMe
 from anon_requests.proxy_sources.spysone import SpysOne
 from anon_requests.proxy_sources.ssh_ocean import SSHOcean
+from anon_requests.proxy_sources.proxyscrape import (
+    ProxyScrapeHTTP,
+    ProxyScrapeSOCKS4,
+    ProxyScrapeSOCKS5,
+)
+from anon_requests.proxy_sources.geonode import Geonode
+from anon_requests.proxy_sources.github_lists import (
+    SpeedXHTTP,
+    SpeedXSOCKS4,
+    SpeedXSOCKS5,
+    MonosansHTTP,
+    MonosansSOCKS5,
+    MonosansJSON,
+    HookzofSOCKS5,
+    RoosterkidHTTPS,
+    RoosterkidSOCKS4,
+    RoosterkidSOCKS5,
+    SunnyHTTP,
+    HideIpMeHTTP,
+    HideIpMeHTTPS,
+    HideIpMeSOCKS4,
+    HideIpMeSOCKS5,
+    Proxifly,
+    Jetkai,
+)
 
 
 class ProxyLeech(ProxyGetter):
@@ -44,6 +69,14 @@ class ProxyLeech(ProxyGetter):
         SSLProxies, HideMyName, SSHOcean, ProxyDB, PubProxy, MyProxy,
         SpysMe, FreeProxyList, SocksProxy, USProxy, UKProxy, AnonProxies,
         SpysOne, ProxyNova,
+        # JSON / text APIs
+        ProxyScrapeHTTP, ProxyScrapeSOCKS4, ProxyScrapeSOCKS5, Geonode,
+        # GitHub community aggregator lists
+        SpeedXHTTP, SpeedXSOCKS4, SpeedXSOCKS5,
+        MonosansHTTP, MonosansSOCKS5, MonosansJSON,
+        HookzofSOCKS5, RoosterkidHTTPS, RoosterkidSOCKS4, RoosterkidSOCKS5,
+        SunnyHTTP, HideIpMeHTTP, HideIpMeHTTPS, HideIpMeSOCKS4, HideIpMeSOCKS5,
+        Proxifly, Jetkai,
     ]
 
     def scrap_proxy_list(self) -> list[dict]:

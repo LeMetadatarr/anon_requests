@@ -44,7 +44,14 @@ class ProxyGetter:
         self.timeout = timeout
         self.proxy_type = proxy_type
         self.proxy_anonymity = proxy_anonymity
-        self.all_proxies = self.scrap_proxy_list()
+        # Public proxy sites change/die often; a parsing or network failure in
+        # one source must never crash construction — degrade to an empty list.
+        try:
+            self.all_proxies = self.scrap_proxy_list()
+        except Exception as e:
+            if self.verbose:
+                print(f"{self.__class__.__name__} scrape failed: {e}")
+            self.all_proxies = []
 
     def get(self, proxy_anonymity=ProxyAnonymity.ANY,
             proxy_type=ProxyType.ANY, country_code=None, reuse=False):

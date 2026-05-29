@@ -9,3 +9,15 @@ dist/
 .pytest_cache/
 .coverage
 htmlcov/
+
+# --- Agent pipeline / local-only docs ---
+AGENTS.md
+TODO.md
+brainstorm.md
+sprint.md
+spec.md
+plan.md
+decisions.md
+implementation-notes.md
+status.md
+audit.md

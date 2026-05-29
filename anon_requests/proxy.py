@@ -28,31 +28,49 @@ from anon_requests.proxy_sources.ssh_ocean import SSHOcean
 
 
 class ProxyLeech(ProxyGetter):
-    """Aggregate proxies scrapped concurrently from every known source."""
+    """Aggregate proxies scrapped concurrently from every known source.
+
+    Each source is constructed and scrapped inside a worker behind a
+    try/except, so one broken or changed site (a dead source, altered markup,
+    a network error) yields zero proxies from that source instead of taking
+    down the whole leech. The library stays functional as long as *any* source
+    works.
+    """
+
+    # Construct sources lazily inside the workers — instantiating a source
+    # scrapes it (ProxyGetter.__init__), so building this list eagerly would
+    # scrape everything serially and let one failure abort construction.
+    SOURCE_CLASSES = [
+        SSLProxies, HideMyName, SSHOcean, ProxyDB, PubProxy, MyProxy,
+        SpysMe, FreeProxyList, SocksProxy, USProxy, UKProxy, AnonProxies,
+        SpysOne, ProxyNova,
+    ]
 
     def scrap_proxy_list(self) -> list[dict]:
         proxy_list: list[dict] = []
         if self.verbose:
             print("scrapping proxies")
+
+        def _scrap(source_cls) -> list[dict]:
+            try:
+                return list(source_cls().all_proxies)
+            except Exception as exc:  # never let one source break the leech
+                if self.verbose:
+                    print(source_cls.__name__, "failed:", exc)
+                return []
+
         with concurrent.futures.ThreadPoolExecutor(
             max_workers=self.workers
         ) as executor:
-            sources = [
-                SSLProxies(), HideMyName(), SSHOcean(),
-                ProxyDB(), PubProxy(), MyProxy(),
-                SpysMe(), FreeProxyList(), SocksProxy(), USProxy(),
-                UKProxy(), AnonProxies(), SpysOne(), ProxyNova(),
-            ]
-            # Start the scrap operations and mark each future with its source
             future_to_source = {
-                executor.submit(s.scrap_proxy_list): s for s in sources
+                executor.submit(_scrap, cls): cls for cls in self.SOURCE_CLASSES
             }
             for future in concurrent.futures.as_completed(future_to_source):
-                new = future.result()
+                new = future.result()  # _scrap never raises
                 proxy_list += new
                 if self.verbose:
                     print(
-                        future_to_source[future].__class__.__name__,
+                        future_to_source[future].__name__,
                         len(new), "proxies scrapped",
                     )
         return proxy_list

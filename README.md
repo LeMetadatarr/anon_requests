@@ -74,7 +74,6 @@ See [examples/composable_transport.py](./examples/composable_transport.py).
 
 Proxies are scrapped from the following websites
 
-- http://free-proxy.cz
 - https://free-proxy-list.net
 - https://www.socks-proxy.net
 - https://www.sslproxies.org
@@ -82,10 +81,21 @@ Proxies are scrapped from the following websites
 - https://hidemy.name
 - http://proxydb.net
 - https://www.proxynova.com
-- https://www.proxyscan.io
+- https://api.proxyscrape.com
+- https://proxylist.geonode.com
 - http://pubproxy.com
+- https://www.my-proxy.com
+- https://sshocean.com
 - https://spys.me
 - https://spys.one
+- assorted GitHub-hosted proxy lists (TheSpeedX, monosans, roosterkid,
+  hookzof, sunny9577, zloi-user, proxifly, jetkai)
+
+## Related projects
+
+- [unblock_requests](https://github.com/LeMetadatarr/unblock_requests) — anti-bot
+  transport (Cloudflare bypass) that composes with `anon_requests` via the
+  `session_factory` hook, see [docs/composition.md](docs/composition.md)
 
 ## TODO
 

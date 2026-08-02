@@ -24,6 +24,7 @@ class BaseSession:
 
     def close(self) -> None:
         """Release any resources held by the session."""
+        self.session.close()
 
     def refresh_session(self) -> None:
         """Build a fresh inner session and rotate the identity."""

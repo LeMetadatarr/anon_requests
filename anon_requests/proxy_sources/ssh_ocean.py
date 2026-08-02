@@ -1,6 +1,5 @@
 from anon_requests.proxy_sources import ProxyGetter, ProxyAnonymity, ProxyType
 import bs4
-import base64
 
 
 class SSHOcean(ProxyGetter):
@@ -27,9 +26,11 @@ class SSHOcean(ProxyGetter):
                 "https": f"{fields[2]}://{user}:{password}@" + ip + ":" + port
             }
             country_code = fields[3]  # TODO this is name + city, not code
+            # HIA/ANM match the abbreviations sshocean shares with the
+            # spys.one proxy-list family (High/Anonymous/Transparent)
             if fields[4] == "HIA":
                 anon = ProxyAnonymity.ELITE
-            elif fields[4] == "TODO":
+            elif fields[4] == "ANM":
                 anon = ProxyAnonymity.ANONYMOUS
             else:
                 anon = ProxyAnonymity.TRANSPARENT

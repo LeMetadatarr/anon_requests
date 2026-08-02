@@ -32,13 +32,13 @@ class PubProxy(ProxyGetter):
                 anon = ProxyAnonymity.ANONYMOUS
 
             if p["type"] == "socks5":
-                anon = ProxyType.SOCKS5
+                proxy_type = ProxyType.SOCKS5
                 proxy_urls = {
                     "http": "socks5://" + p["ipPort"],
                     "https": "socks5://" + p["ipPort"]
                 }
             if p["type"] == "socks4":
-                anon = ProxyType.SOCKS4
+                proxy_type = ProxyType.SOCKS4
                 proxy_urls = {
                     "http": "socks4://" + p["ipPort"],
                     "https": "socks4://" + p["ipPort"]

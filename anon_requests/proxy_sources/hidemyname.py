@@ -37,7 +37,7 @@ class HideMyName(ProxyGetter):
                 proxy_urls["http"] = "socks5://" + ip + ":" + port
                 proxy_urls["https"] = "socks5://" + ip + ":" + port
             elif "socks4" in proxy_type:
-                proxy_type = ProxyType.SOCKS5
+                proxy_type = ProxyType.SOCKS4
                 proxy_urls["http"] = "socks4://" + ip + ":" + port
                 proxy_urls["https"] = "socks4://" + ip + ":" + port
             elif "https" in proxy_type:

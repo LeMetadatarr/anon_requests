@@ -1,4 +1,5 @@
 """Offline tests for proxy-source resilience and the tricky decoders."""
+import os
 import re
 from types import SimpleNamespace
 
@@ -8,8 +9,15 @@ from anon_requests.proxy_sources.proxydb import _PROXYDB_HREF
 from anon_requests.proxy_sources import github_lists as gh
 from anon_requests.proxy_sources.geonode import Geonode
 from anon_requests.proxy_sources.proxyscrape import ProxyScrapeHTTP
+from anon_requests.proxy_sources.hidemyname import HideMyName
+from anon_requests.proxy_sources.pubproxy import PubProxy
+from anon_requests.proxy_sources.spysone import SpysOne
+from anon_requests.proxy_sources.my_proxy import MyProxy
+from anon_requests.proxy_sources.ssh_ocean import SSHOcean
+from anon_requests.utils import get_headers, headers_list
 
 IPV4 = re.compile(r"^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$")
+FIXTURES = os.path.join(os.path.dirname(__file__), "fixtures")
 
 
 class _FakeSession:
@@ -164,3 +172,150 @@ def test_proxyscrape_json():
     assert len(out) == 1
     assert out[0]["country_code"] == "US"
     assert out[0]["proxy_anonymity"] == ProxyAnonymity.ELITE
+
+
+def test_spysone_socks5_gets_scheme_url(tmp_path=None):
+    """Regression: SpysOne built bare ``ip:port`` proxy urls for every proxy
+    type, including SOCKS4/SOCKS5 rows. Fixture recorded live from
+    https://spys.one/proxy-port/1080 (2026-08-02) — that port lists SOCKS5
+    proxies exclusively."""
+    with open(os.path.join(FIXTURES, "spysone_1080.html"),
+              encoding="utf-8", errors="ignore") as f:
+        html = f.read()
+    src = SpysOne.__new__(SpysOne)
+    src.session = _FakeSession(text=html)
+    src.headers = {}
+    src.workers = 2
+    out = src.scrap_proxy_list()
+    assert out, "fixture page must yield at least one proxy"
+    _assert_valid(out)
+    assert all(p["proxy_type"] == ProxyType.SOCKS5 for p in out)
+    for p in out:
+        assert p["urls"]["http"].startswith("socks5://")
+        assert p["urls"]["https"].startswith("socks5://")
+
+
+def test_spysone_http_keeps_bare_url():
+    """The 8080 port page (recorded live) lists HTTP/HTTPS proxies, which
+    correctly get bare ``ip:port`` urls (requests adds the scheme itself)."""
+    with open(os.path.join(FIXTURES, "spysone_8080.html"),
+              encoding="utf-8", errors="ignore") as f:
+        html = f.read()
+    src = SpysOne.__new__(SpysOne)
+    src.session = _FakeSession(text=html)
+    src.headers = {}
+    src.workers = 2
+    out = src.scrap_proxy_list()
+    assert out
+    _assert_valid(out)
+    assert all(p["proxy_type"] in (ProxyType.HTTP, ProxyType.HTTPS) for p in out)
+    for p in out:
+        assert "://" not in p["urls"]["http"]
+
+
+def test_hidemyname_socks4_row_is_tagged_socks4():
+    """Regression: the socks4 branch mislabeled proxy_type as SOCKS5
+    (copy-paste from the socks5 branch above it)."""
+    row = (
+        '<tr><td>1.2.3.4</td><td>1080</td><td>Some City, Country</td>'
+        '<td>+100ms</td><td>SOCKS4 proxy</td><td>Low</td><td>10 mins ago</td></tr>'
+    )
+    html = f"<table>{row}</table>"
+    src = HideMyName.__new__(HideMyName)
+    src.session = _FakeSession(text=html)
+    src.headers = {}
+    src.params = {}
+    src.workers = 2
+    out = src.scrap_proxy_list()
+    assert len(out) == 1
+    assert out[0]["proxy_type"] == ProxyType.SOCKS4
+    assert out[0]["urls"]["http"].startswith("socks4://")
+
+
+def test_pubproxy_socks_type_sets_proxy_type_not_anonymity():
+    """Regression: the socks4/socks5 branches wrote into the ``anon``
+    variable instead of ``proxy_type``, so ``proxy_type`` stayed HTTP/HTTPS
+    and ``proxy_anonymity`` ended up holding a ProxyType value."""
+    payload = {"data": [
+        {"ip": "1.2.3.4", "port": "1080", "ipPort": "1.2.3.4:1080",
+         "type": "socks5", "country": "US", "proxy_level": "elite",
+         "support": {"https": True, "google": False}, "speed": "1",
+         "last_checked": "now"},
+        {"ip": "5.6.7.8", "port": "1080", "ipPort": "5.6.7.8:1080",
+         "type": "socks4", "country": "US", "proxy_level": "anonymous",
+         "support": {"https": False, "google": False}, "speed": "1",
+         "last_checked": "now"},
+    ]}
+    src = PubProxy.__new__(PubProxy)
+    src.params = {"limit": 5, "format": "json"}
+    out_by_ip = {}
+    import anon_requests.proxy_sources.pubproxy as pubproxy_mod
+
+    class _FakeRequests:
+        @staticmethod
+        def get(*args, **kwargs):
+            return SimpleNamespace(json=lambda: payload)
+
+    orig = pubproxy_mod.requests
+    pubproxy_mod.requests = _FakeRequests
+    try:
+        out = src.scrap_proxy_list()
+    finally:
+        pubproxy_mod.requests = orig
+    for p in out:
+        out_by_ip[p["ip"]] = p
+    assert out_by_ip["1.2.3.4"]["proxy_type"] == ProxyType.SOCKS5
+    assert isinstance(out_by_ip["1.2.3.4"]["proxy_anonymity"], ProxyAnonymity)
+    assert out_by_ip["1.2.3.4"]["urls"]["http"].startswith("socks5://")
+    assert out_by_ip["5.6.7.8"]["proxy_type"] == ProxyType.SOCKS4
+    assert isinstance(out_by_ip["5.6.7.8"]["proxy_anonymity"], ProxyAnonymity)
+    assert out_by_ip["5.6.7.8"]["urls"]["http"].startswith("socks4://")
+
+
+def test_my_proxy_malformed_entry_does_not_discard_the_page():
+    """Regression: MyProxy unpacked ``ip, port = e.split(":")`` with no
+    per-entry try/except, so one malformed line (extra colon, stray markup)
+    raised and threw away every proxy already parsed from that page."""
+    html = (
+        '<div class="list">1.2.3.4:8080<br/>'
+        'not:a:valid:entry<br/>'
+        '5.6.7.8:3128#US<br/></div>'
+    )
+    src = MyProxy.__new__(MyProxy)
+    src.session = _FakeSession(text=html)
+    src.headers = {}
+    src.workers = 2
+    out = src._scrap_url("https://www.my-proxy.com/free-proxy-list.html")
+    _assert_valid(out)
+    assert {p["ip"] for p in out} == {"1.2.3.4", "5.6.7.8"}
+
+
+def test_ssh_ocean_anm_marks_anonymous_not_todo_placeholder():
+    """Regression: the anonymity branch compared against the literal string
+    "TODO" (a leftover placeholder), so anonymous proxies were never
+    detected and always fell through to TRANSPARENT."""
+    row = (
+        "<tr><td>1.2.3.4</td><td>1080</td><td>socks5</td>"
+        "<td>Some City</td><td>ANM</td><td>u</td><td>p</td><td>x</td></tr>"
+    )
+    html = f"<table><tr><th>header</th></tr>{row}</table>"
+    src = SSHOcean.__new__(SSHOcean)
+    src.session = _FakeSession(text=html)
+    src.headers = {}
+    src.workers = 2
+    out = src.scrap_proxy_list()
+    assert len(out) == 1
+    assert out[0]["proxy_anonymity"] == ProxyAnonymity.ANONYMOUS
+
+
+def test_get_headers_returns_an_independent_copy():
+    """Regression: get_headers() returned the very dict stored in
+    headers_list; callers mutate the returned dict (setting "Referer"),
+    which permanently polluted shared module state read by every future
+    caller and every concurrent worker thread."""
+    before = [dict(h) for h in headers_list]
+    h = get_headers()
+    h["Referer"] = "https://mutated.example"
+    h["X-Extra"] = "also mutated"
+    after = [dict(h) for h in headers_list]
+    assert before == after

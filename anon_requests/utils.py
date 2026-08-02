@@ -65,4 +65,7 @@ headers_list = [
 
 
 def get_headers():
-    return random.choice(headers_list)
+    # return a copy: callers (ProxyGetter.__init__) mutate the returned dict
+    # (e.g. setting "Referer"), and headers_list entries are shared module
+    # state reused by every instance and every worker thread.
+    return dict(random.choice(headers_list))

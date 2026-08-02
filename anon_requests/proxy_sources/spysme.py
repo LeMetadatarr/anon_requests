@@ -35,7 +35,7 @@ class SpysMe(ProxyGetter):
                                 "urls": {"http": proxy,
                                          "https": proxy}
                                 })
-            except:
+            except Exception:
                 pass
         return proxies
 

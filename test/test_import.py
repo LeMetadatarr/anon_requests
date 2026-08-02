@@ -54,3 +54,21 @@ def test_refresh_rebuilds_via_factory():
     session.refresh_session()
     assert session.session is not first
     assert len(built) == 2
+
+
+def test_close_releases_the_inner_session():
+    """Regression: close() used to be a no-op, leaking the requests.Session
+    (and its connection pool) instead of releasing it."""
+    session = BaseSession()
+    inner = session.session
+    closed = []
+    inner.close = lambda: closed.append(True)
+    session.close()
+    assert closed == [True]
+
+
+def test_context_manager_closes_session():
+    closed = []
+    with BaseSession() as session:
+        session.session.close = lambda: closed.append(True)
+    assert closed == [True]

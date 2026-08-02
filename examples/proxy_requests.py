@@ -15,7 +15,7 @@ with ProxySession(proxy_type=ProxyType.HTTPS,
                 pass  # bad proxy
         except KeyboardInterrupt:
             break
-        except Exception as e:
+        except Exception:
             #print("bad proxy, not working or very slow!")
             #print(session.current_proxy)
             #print(e)

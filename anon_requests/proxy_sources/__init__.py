@@ -131,7 +131,7 @@ class ProxyGetter:
                 if self.verbose:
                     print(proxy["ip"] + ":" + proxy["port"], "OK")
                 return True
-            except Exception as e:
+            except Exception:
                 #print("bad proxy, not working or very slow!")
                 #print(session.current_proxy)
                 #print(e)

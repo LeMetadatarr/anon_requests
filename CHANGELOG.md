@@ -1,16 +1,24 @@
 # Changelog
 
-## [1.0.0a1](https://github.com/TigreGotico/anon_requests/tree/1.0.0a1) (2026-05-29)
+## [1.0.0a2](https://github.com/LeMetadatarr/anon_requests/tree/1.0.0a2) (2026-08-02)
 
-[Full Changelog](https://github.com/TigreGotico/anon_requests/compare/47a6688e1ea768adc09f53b9b00115bf67068216...1.0.0a1)
-
-**Breaking changes:**
-
-- feat!: Modernize packaging, CI, and add pluggable transport \(session\_factory\) [\#6](https://github.com/TigreGotico/anon_requests/pull/6) ([JarbasAl](https://github.com/JarbasAl))
+[Full Changelog](https://github.com/LeMetadatarr/anon_requests/compare/1.0.0a1...1.0.0a2)
 
 **Merged pull requests:**
 
-- Configure Renovate [\#1](https://github.com/TigreGotico/anon_requests/pull/1) ([renovate[bot]](https://github.com/apps/renovate))
+- docs: QA pass — accuracy, org-move URLs, related projects [\#8](https://github.com/LeMetadatarr/anon_requests/pull/8) ([JarbasAl](https://github.com/JarbasAl))
+
+## [1.0.0a1](https://github.com/LeMetadatarr/anon_requests/tree/1.0.0a1) (2026-05-29)
+
+[Full Changelog](https://github.com/LeMetadatarr/anon_requests/compare/47a6688e1ea768adc09f53b9b00115bf67068216...1.0.0a1)
+
+**Breaking changes:**
+
+- feat!: Modernize packaging, CI, and add pluggable transport \(session\_factory\) [\#6](https://github.com/LeMetadatarr/anon_requests/pull/6) ([JarbasAl](https://github.com/JarbasAl))
+
+**Merged pull requests:**
+
+- Configure Renovate [\#1](https://github.com/LeMetadatarr/anon_requests/pull/1) ([renovate[bot]](https://github.com/apps/renovate))
 
 
 

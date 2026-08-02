@@ -30,7 +30,7 @@ session = RotatingProxySession(session_factory=lambda: MyCustomSession())
 
 ## Rotation + Cloudflare bypass
 
-Pair it with [`unblock_requests`](https://github.com/TigreGotico/unblock_requests),
+Pair it with [`unblock_requests`](https://github.com/LeMetadatarr/unblock_requests),
 whose `CloudflareSession` **is** a `requests.Session`:
 
 ```python

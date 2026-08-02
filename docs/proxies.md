@@ -5,8 +5,9 @@
 By default a `ProxySession`/`RotatingProxySession` uses `ProxyLeech`, which
 concurrently scrapes many public proxy lists and merges them:
 
-- **HTML/JS scrapers** — free-proxy.cz, free-proxy-list.net, socks-proxy.net,
-  sslproxies.org, proxydb, proxynova, spys.me/.one, ssh-ocean, hidemyname.
+- **HTML/JS scrapers** — free-proxy-list.net, socks-proxy.net,
+  sslproxies.org, proxydb, proxynova, spys.me/.one, ssh-ocean, hidemyname,
+  my-proxy.com.
 - **JSON / text APIs** — proxyscrape (http/socks4/socks5), geonode, pubproxy.
 - **GitHub community aggregator lists** — TheSpeedX/PROXY-List,
   monosans/proxy-list (text + JSON), proxifly/free-proxy-list,

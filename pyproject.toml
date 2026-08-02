@@ -22,8 +22,8 @@ dependencies = [
 test = ["pytest"]
 
 [project.urls]
-Homepage = "https://github.com/TigreGotico/anon_requests"
-Repository = "https://github.com/TigreGotico/anon_requests"
+Homepage = "https://github.com/LeMetadatarr/anon_requests"
+Repository = "https://github.com/LeMetadatarr/anon_requests"
 
 [tool.setuptools.packages.find]
 where = ["."]

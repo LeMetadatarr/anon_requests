@@ -41,7 +41,7 @@ with RotatingProxySession(proxy_type=ProxyType.SOCKS5, validate=True) as session
         print(r.text)        # a different IP each time
 ```
 
-Proxies are scraped from several public lists (free-proxy.cz, free-proxy-list.net,
+Proxies are scraped from several public lists (free-proxy-list.net,
 socks-proxy.net, sslproxies.org, proxydb, proxynova, …). Because they're free
 they come and go — `validate=True` and the built-in retry handle the churn.
 

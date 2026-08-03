@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.0.0a4](https://github.com/LeMetadatarr/anon_requests/tree/1.0.0a4) (2026-08-03)
+
+[Full Changelog](https://github.com/LeMetadatarr/anon_requests/compare/1.0.0a3...1.0.0a4)
+
+**Merged pull requests:**
+
+- ci: grant conventional-label workflow write permissions [\#10](https://github.com/LeMetadatarr/anon_requests/pull/10) ([JarbasAl](https://github.com/JarbasAl))
+
 ## [1.0.0a3](https://github.com/LeMetadatarr/anon_requests/tree/1.0.0a3) (2026-08-02)
 
 [Full Changelog](https://github.com/LeMetadatarr/anon_requests/compare/1.0.0a2...1.0.0a3)

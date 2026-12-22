@@ -32,9 +32,12 @@ def _usable(proxies: list) -> list:
     """The entries that have a valid proxy URL, their URLs made usable."""
     usable = []
     for proxy in proxies:
-        urls = proxy_urls(proxy.get("urls"))
+        given = proxy_urls(proxy.get("urls"), local_dns=True)
+        urls = proxy_urls(given)
         if urls:
             proxy["urls"] = urls
+            if urls != given:  # for a session with local_dns=True
+                proxy["local_dns_urls"] = given
             usable.append(proxy)
         else:
             LOG.warning("proxy entry dropped, no valid proxy URL: %s", proxy.get("ip"))

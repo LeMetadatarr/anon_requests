@@ -45,10 +45,21 @@ session = RotatingProxySession(
 session.get("https://www.progarchives.com/artist.asp?id=1")
 ```
 
-Each request now: picks a fresh proxy → binds it to the inner
-`CloudflareSession` → that session solves the Cloudflare challenge **through that
-proxy** (the rotated proxy is forwarded into FlareSolverr's browser). Rotation
-and bypass, end to end, no glue code.
+Each request picks a proxy and gives it to the inner `CloudflareSession`. From
+`unblock_requests` 0.4.2a1, its Wayback Machine requests use that proxy too, and
+its browserless mode raises `ProxyError`, because it cannot use a proxy. Earlier
+releases can send these requests directly.
+
+## What the proxy check covers
+
+A proxy or Tor session raises `ProxyRequired` in place of a request without a
+proxy. The session cannot be pickled or copied. The check has these limits:
+
+- A factory whose sessions have their own `request()` method must use the
+  proxies that the method gets. `anon_requests` gives them, but cannot make the
+  transport use them. Such a transport raises `ProxyRequired` when `NO_PROXY` is
+  set.
+- The proxy lists are downloaded directly, so the list sites see your address.
 
 ## Why a factory instead of subclassing
 
@@ -61,7 +72,7 @@ factory lets you stack them.
 
 ## Writing your own inner transport
 
-Anything callable returning a `requests.Session` works — add retries, caching
+Anything callable returning a `requests.Session` works. Add retries, caching
 (`requests_cache`), custom headers, your own adapters:
 
 ```python

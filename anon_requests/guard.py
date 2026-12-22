@@ -69,6 +69,12 @@ def guard(session, local_dns: bool = False) -> None:
     if getattr(session, "_anon_guarded", False):
         return
     session._anon_guarded = True
+
+    def refuse(*args):
+        raise TypeError("a proxy session cannot be pickled or copied: "
+                        "the copy would send without a proxy")
+
+    session.__reduce_ex__ = refuse  # pickle, copy and deepcopy all ask for it
     session.trust_env = False  # HTTP_PROXY and NO_PROXY must not change the route
     adapters = isinstance(session, requests.Session)
     if adapters:

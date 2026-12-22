@@ -1,7 +1,9 @@
+import logging
 import random
 import requests_cache
 from enum import Enum
 from anon_requests.exceptions import NoMoreProxies
+from anon_requests.guard import guard, proxy_urls
 from anon_requests.utils import get_headers
 import concurrent.futures
 import requests
@@ -21,6 +23,22 @@ class ProxyType(str, Enum):
     SOCKS4 = "socks4"
     SOCKS5 = "socks5"
     ANY = "any"
+
+
+LOG = logging.getLogger(__name__)
+
+
+def _usable(proxies: list) -> list:
+    """The entries that have a valid proxy URL, their URLs made usable."""
+    usable = []
+    for proxy in proxies:
+        urls = proxy_urls(proxy.get("urls"))
+        if urls:
+            proxy["urls"] = urls
+            usable.append(proxy)
+        else:
+            LOG.warning("proxy entry dropped, no valid proxy URL: %s", proxy.get("ip"))
+    return usable
 
 
 class ProxyGetter:
@@ -47,7 +65,7 @@ class ProxyGetter:
         # Public proxy sites change/die often; a parsing or network failure in
         # one source must never crash construction — degrade to an empty list.
         try:
-            self.all_proxies = self.scrap_proxy_list()
+            self.all_proxies = _usable(self.scrap_proxy_list())
         except Exception as e:
             if self.verbose:
                 print(f"{self.__class__.__name__} scrape failed: {e}")
@@ -105,7 +123,8 @@ class ProxyGetter:
         raise NotImplementedError
 
     def get_proxy_list(self):
-        proxies = self.all_proxies
+        # entries added by hand or by a subclass are checked too
+        proxies = [p for p in self.all_proxies if proxy_urls(p.get("urls"))]
         if self.proxy_type != ProxyType.ANY:
             proxies = [p for p in proxies if
                        p["proxy_type"] == self.proxy_type]
@@ -115,7 +134,7 @@ class ProxyGetter:
         return proxies
 
     def refresh_proxies(self):
-        self.all_proxies = self.scrap_proxy_list()
+        self.all_proxies = _usable(self.scrap_proxy_list())
 
     def validate(self):
         if self.verbose:
@@ -123,9 +142,11 @@ class ProxyGetter:
 
         def do_validation(proxy):
             try:
-                response = requests.get(self.test_url,
-                                        proxies=proxy["urls"],
-                                        timeout=self.timeout)
+                with requests.Session() as session:
+                    guard(session)
+                    response = session.get(self.test_url,
+                                           proxies=proxy["urls"],
+                                           timeout=self.timeout)
                 if response.status_code != 200:
                     raise ConnectionError
                 if self.verbose:

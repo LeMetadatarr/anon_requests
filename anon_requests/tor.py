@@ -9,6 +9,7 @@ from stem.control import Controller
 from stem.process import launch_tor_with_config
 
 from anon_requests.base_session import BaseSession
+from anon_requests.guard import guard
 
 
 class TorSession(BaseSession):
@@ -24,7 +25,9 @@ class TorSession(BaseSession):
         ctrl_port: int = 9051,
         password: str | None = None,
         session_factory: Callable[[], requests.Session] = requests.Session,
+        local_dns: bool = False,
     ) -> None:
+        self.local_dns = local_dns
         self.proxy_port = proxy_port
         self.ctrl_port = ctrl_port
 
@@ -40,10 +43,10 @@ class TorSession(BaseSession):
     def refresh_session(self) -> None:
         """Build a fresh session bound to the local Tor SOCKS proxy."""
         self.session = self._session_factory()
-        self.session.proxies.update({
-            "http": f"socks5://localhost:{self.proxy_port}",
-            "https": f"socks5://localhost:{self.proxy_port}",
-        })
+        guard(self.session, self.local_dns)
+        scheme = "socks5" if self.local_dns else "socks5h"
+        proxy = f"{scheme}://127.0.0.1:{self.proxy_port}"
+        self.session.proxies = {"http": proxy, "https": proxy}
 
     def rotate_identity(self) -> None:
         """Request a new Tor circuit and rebuild the session."""

@@ -7,7 +7,8 @@ from typing import Any, Callable
 import requests
 
 from anon_requests.base_session import BaseSession
-from anon_requests.exceptions import NoMoreProxies
+from anon_requests.exceptions import NoMoreProxies, ProxyRequired
+from anon_requests.guard import guard, proxy_urls
 from anon_requests.proxy_sources import ProxyGetter, ProxyType, ProxyAnonymity
 from anon_requests.proxy_sources.free_proxy_list import (
     SSLProxies,
@@ -121,7 +122,9 @@ class ProxySession(BaseSession):
         validate: bool = False,
         ignore_bad: bool = True,
         session_factory: Callable[[], requests.Session] = requests.Session,
+        local_dns: bool = False,
     ) -> None:
+        self.local_dns = local_dns
         proxy_provider = proxy_provider or ProxyLeech(
             proxy_anonymity=proxy_anonymity, proxy_type=proxy_type
         )
@@ -134,6 +137,12 @@ class ProxySession(BaseSession):
         if ignore_bad:
             self.proxy_provider.remove_bad_proxies()
         super().__init__(session_factory=session_factory)
+
+    def refresh_session(self) -> None:
+        """Build a fresh inner session that only sends through a proxy."""
+        self.session = self._session_factory()
+        guard(self.session, self.local_dns)
+        self.rotate_identity()
 
     @property
     def current_proxy(self) -> dict:
@@ -149,12 +158,14 @@ class ProxySession(BaseSession):
             kwargs["proxy_anonymity"] = self.anonymity
         if self.country_codes:
             kwargs["country_code"] = random.choice(self.country_codes)
-        proxy = self.proxy_provider.get(**kwargs)
-        self.session.proxies.update(proxy["urls"])
+        self.set_proxy(self.proxy_provider.get(**kwargs)["urls"])
 
     def set_proxy(self, proxy: dict) -> None:
         """Bind a specific proxy mapping to the session."""
-        self.session.proxies.update(proxy)
+        urls = proxy_urls(proxy, self.local_dns)
+        if not urls:
+            raise ProxyRequired(f"no valid proxy URL in {proxy!r}")
+        self.session.proxies = urls
 
 
 class RotatingProxySession(ProxySession):

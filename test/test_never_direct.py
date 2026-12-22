@@ -1,7 +1,9 @@
 """No request of a proxy session goes out without a proxy, and no name is
 resolved on the local machine. Offline: fake proxies on 127.0.0.1, a fake
 target, and recorders for every connection and every DNS lookup."""
+import copy
 import os
+import pickle
 import socket
 import socketserver
 import threading
@@ -300,3 +302,22 @@ def test_source_reads_the_columns_by_name(cls, name, prefix):
         assert entry["ip"].count(".") == 3 and entry["port"].isdigit()
         assert entry["urls"]["http"].startswith(prefix)
         assert entry["urls"]["http"].endswith(address)
+
+
+@pytest.mark.parametrize("cls", [ProxySession, TorSession])
+@pytest.mark.parametrize("duplicate", [pickle.dumps, copy.copy, copy.deepcopy])
+def test_the_inner_session_cannot_lose_the_guard(net, fake_tor, cls, duplicate):
+    if cls is TorSession:
+        session = cls()
+    else:
+        session = _proxy_session(cls, _entry(f"127.0.0.1:{net.http.port}"))
+    with pytest.raises(TypeError, match="pickled or copied"):
+        duplicate(session.session)
+
+
+def test_local_dns_applies_to_the_proxies_of_a_provider(net):
+    entry = _entry(f"socks5://127.0.0.1:{net.socks5.port}")
+    session = _proxy_session(ProxySession, dict(entry), local_dns=True)
+    assert session.get(f"http://{TARGET}/", timeout=5).status_code == 200
+    assert net.socks5.seen == [("address", "127.0.0.1")]
+    assert _proxy_session(ProxySession, dict(entry)).current_proxy["http"].startswith("socks5h:")

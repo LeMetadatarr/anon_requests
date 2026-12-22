@@ -21,7 +21,7 @@ from anon_requests import ProxyType
 # validated proxies will be used first
 # "bad" proxies will be tried once you run out of good proxies
 # everytime it runs out of unused proxies, it will start reusing old ones
-# pass ignore_bad=False to not try the "bad" proxies at all (default True)
+# pass ignore_bad=False to keep "bad" proxies as the last choice (default True)
 with RotatingProxySession(proxy_type=ProxyType.SOCKS5, validate=True) \
         as session:
     for i in range(5):

@@ -23,13 +23,12 @@ and `used_proxies` bookkeeping on top of your `scrap_proxy_list()`.
 
 ## Retry / exhaustion behaviour
 
-`RotatingProxySession` rotates before each request and retries with new proxies
-until a `200`. Once all proxies are used it starts reusing them. With
-`ignore_bad=False` it raises `NoMoreProxies` when the pool is genuinely
-exhausted. Because of the retry loop:
+`RotatingProxySession` rotates before each request. When a request raises, it
+tries the next proxy, at most `max_tries` times (default 10), and then raises
+`NoMoreProxies`. A response with any status is returned. Once all proxies are
+used it starts reusing them.
 
-- always pass `timeout=` (a dead proxy shouldn't hang forever);
-- a request can still take a while when most proxies are down — budget for it;
+- always pass `timeout=`, because each try can wait that long;
 - prefer `validate=True` for latency-sensitive runs (pay the cost once, up front).
 
 ## Caching

@@ -159,7 +159,11 @@ class ProxySession(BaseSession):
             kwargs["proxy_anonymity"] = self.anonymity
         if self.country_codes:
             kwargs["country_code"] = random.choice(self.country_codes)
-        self.set_proxy(self.proxy_provider.get(**kwargs)["urls"])
+        proxy = self.proxy_provider.get(**kwargs)
+        urls = proxy["urls"]
+        if self.local_dns:
+            urls = proxy.get("local_dns_urls", urls)
+        self.set_proxy(urls)
 
     def set_proxy(self, proxy: dict) -> None:
         """Bind a specific proxy mapping to the session."""

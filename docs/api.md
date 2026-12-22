@@ -5,7 +5,7 @@ All names are re-exported from the top-level `anon_requests` package.
 ## Sessions
 
 Every session wraps a `requests.Session` and exposes `.get/.post/.put/.patch/
-.delete`, plus context-manager use (`with ... as session:`). They are **not**
+.delete/.head/.options/.request`, `headers`, `cookies`, plus context-manager use (`with ... as session:`). They are **not**
 subclasses of `requests.Session` — they delegate to an inner one (see
 `session_factory`).
 
@@ -20,6 +20,7 @@ ProxySession(
     validate: bool = False,
     ignore_bad: bool = True,
     session_factory: Callable[[], requests.Session] = requests.Session,
+    local_dns: bool = False,
 )
 ```
 
@@ -30,13 +31,15 @@ ProxySession(
 | `proxy_anonymity` | `ProxyAnonymity` — `TRANSPARENT`/`ANONYMOUS`/`ELITE`/`ANY`. |
 | `country_codes` | Restrict to these countries (a random one is picked per rotation). |
 | `validate` | Test each proxy before use (slower, more reliable). |
-| `ignore_bad` | Drop proxies that failed validation. |
+| `ignore_bad` | Drop proxies that failed validation. With `False` they are the last choice. |
+| `local_dns` | Resolve host names on this machine for SOCKS proxies. |
+| `max_tries` | `RotatingProxySession` only: proxies to try for one request (default 10). |
 | `session_factory` | Builds the inner `requests.Session` — inject a subclass here. |
 
 - `ProxySession` picks one proxy at construction and keeps it.
 - `RotatingProxySession` overrides `.get/.post/...` to **rotate before every
-  request** and retry until a `200` (reusing proxies only once all are tried;
-  raises `NoMoreProxies` when exhausted with `ignore_bad=False`).
+  request** and goes to the next proxy when a request raises. It raises
+  `NoMoreProxies` after `max_tries` proxies, or when none matches the filters.
 
 Properties / methods: `current_proxy` (the bound proxy mapping),
 `set_proxy(mapping)`, `rotate_identity()`, `rotate()` (on the rotating variant).
@@ -49,6 +52,7 @@ TorSession(
     ctrl_port: int = 9051,
     password: str | None = None,
     session_factory: Callable[[], requests.Session] = requests.Session,
+    local_dns: bool = False,
 )
 ```
 
@@ -77,8 +81,8 @@ bookkeeping. Subclass `ProxyGetter` to supply your own source — see
 
 ## Exceptions
 
-- `NoMoreProxies` — raised by the rotating session when every proxy has been
-  tried and `ignore_bad=False`.
+- `NoMoreProxies` — no proxy matches the filters, or `max_tries` proxies failed.
+- `ProxyRequired` — a request had no valid proxy, so it was not sent.
 
 ## `BaseSession` (composition base)
 
@@ -98,6 +102,6 @@ from anon_requests import (
     ProxySession, RotatingProxySession,
     TorSession, RotatingTorSession,
     ProxyType, ProxyAnonymity, ProxyLeech,
-    NoMoreProxies,
+    NoMoreProxies, ProxyRequired,
 )
 ```

@@ -48,13 +48,11 @@ RotatingProxySession(validate=True, ignore_bad=True)
 - `validate=True` — test every scraped proxy before use. Slower to start, far
   fewer mid-run failures. Validated proxies are tried first.
 - `ignore_bad=True` (default) — drop proxies that failed validation. Set
-  `False` to also try "bad" ones once the good ones run out (and get
-  `NoMoreProxies` when truly exhausted).
+  `False` to use them as the last choice.
 
-`RotatingProxySession` rotates **before each request** and keeps retrying with
-new proxies until it gets a `200`, so transient dead proxies are mostly
-invisible to you — at the cost of latency. Once every proxy has been tried it
-starts reusing them.
+`RotatingProxySession` rotates **before each request** and goes to the next proxy
+when a request raises, at most `max_tries` times. Then it raises `NoMoreProxies`.
+Once every proxy has been tried it starts reusing them.
 
 ```python
 with RotatingProxySession(proxy_type=ProxyType.SOCKS5, validate=True) as s:
@@ -62,8 +60,7 @@ with RotatingProxySession(proxy_type=ProxyType.SOCKS5, validate=True) as s:
         print(s.get("https://ipecho.net/plain", timeout=5).text)
 ```
 
-> Because it retries until success, a request can **hang for a while** when most
-> proxies are dead. Always pass a `timeout=` and consider a wall-clock budget.
+> Each try can wait for the whole `timeout=`, so always pass one.
 
 ## Pinning a single proxy
 

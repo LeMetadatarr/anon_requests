@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.0.0a5](https://github.com/LeMetadatarr/anon_requests/tree/1.0.0a5) (2026-12-22)
+
+[Full Changelog](https://github.com/LeMetadatarr/anon_requests/compare/1.0.0a4...1.0.0a5)
+
+**Merged pull requests:**
+
+- ci: run the release-label workflow on pull\_request [\#11](https://github.com/LeMetadatarr/anon_requests/pull/11) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [1.0.0a4](https://github.com/LeMetadatarr/anon_requests/tree/1.0.0a4) (2026-08-03)
 
 [Full Changelog](https://github.com/LeMetadatarr/anon_requests/compare/1.0.0a3...1.0.0a4)

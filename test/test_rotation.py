@@ -1,11 +1,14 @@
 """The rotating session ends, and the headers name only decodable encodings."""
+import os
 import signal
 
 import pytest
 import requests
 
-from anon_requests import NoMoreProxies, ProxySession, ProxyType, RotatingProxySession
+from anon_requests import (NoMoreProxies, ProxyRequired, ProxySession, ProxyType,
+                           RotatingProxySession, RotatingTorSession, TorSession, tor)
 from anon_requests.proxy_sources import ProxyGetter
+from anon_requests.proxy_sources.free_proxy_list import SocksProxy, SSLProxies
 from anon_requests.utils import headers_list
 
 
@@ -110,3 +113,97 @@ def test_entry_without_the_filtered_key_does_not_match(field, value):
 
 def test_headers_leave_the_encoding_to_the_client():
     assert not [h for h in headers_list if "Accept-Encoding" in h]
+
+
+class _Echo(requests.adapters.BaseAdapter):
+    """Answers every request and records it with its proxies."""
+    sent = []
+
+    def send(self, request, **kwargs):
+        self.sent.append((request.method, request.headers.get("X-Caller"),
+                          kwargs["proxies"]["http"]))
+        response = requests.Response()
+        response.status_code, response.url, response._content = 200, request.url, b"ok"
+        return response
+
+    def close(self):
+        pass
+
+
+def _echo_session():
+    session = requests.Session()
+    session.mount("http://", _Echo())
+    return session
+
+
+class _Controller:
+    @classmethod
+    def from_port(cls, port):
+        return cls()
+
+    def authenticate(self, password=None):
+        pass
+
+    def signal(self, name):
+        pass
+
+    def get_newnym_wait(self):
+        return 0
+
+    def close(self):
+        pass
+
+
+@pytest.fixture(params=[ProxySession, RotatingProxySession, TorSession, RotatingTorSession])
+def any_session(request, monkeypatch):
+    _Echo.sent = []
+    monkeypatch.setattr(tor, "Controller", _Controller)
+    kwargs = {"session_factory": _echo_session}
+    if issubclass(request.param, ProxySession):
+        kwargs["proxy_provider"] = _Getter([_entry(1)])
+    with request.param(**kwargs) as session:
+        yield session
+
+
+def test_session_interface(any_session):
+    any_session.headers.update({"X-Caller": "yes"})
+    for method in ("GET", "HEAD", "OPTIONS"):
+        assert any_session.request(method, "http://target.test/").status_code == 200
+    any_session.head("http://target.test/")
+    any_session.options("http://target.test/")
+    any_session.cookies.set("a", "b")
+    assert [sent[:2] for sent in _Echo.sent] == [
+        (m, "yes") for m in ("GET", "HEAD", "OPTIONS", "HEAD", "OPTIONS")]
+    assert all(proxy for *_, proxy in _Echo.sent)
+
+
+def test_request_goes_through_the_guard(any_session):
+    any_session.session.proxies = {}
+    if isinstance(any_session, (RotatingProxySession, RotatingTorSession)):
+        any_session.rotate_identity = lambda: None
+    with pytest.raises((ProxyRequired, NoMoreProxies)):
+        any_session.request("GET", "http://target.test/")
+    assert _Echo.sent == []
+
+
+def _page(cls, name):
+    with open(os.path.join(os.path.dirname(__file__), "fixtures", name + ".html"), "rb") as f:
+        content = f.read()
+    source = cls.__new__(cls)
+    page = type("Page", (), {"content": content})
+    source.session = type("S", (), {"get": lambda self, *a, **k: page})()
+    source.headers = {}
+    return source
+
+
+@pytest.mark.parametrize("cls,name,codes", [(SocksProxy, "socksproxy", ["IN", "VN", "TH"]),
+                                            (SSLProxies, "sslproxies", ["CA", "GB", "US"])])
+def test_country_code_comes_from_the_flag(cls, name, codes):
+    assert [p["country_code"] for p in _page(cls, name).scrap_proxy_list()] == codes
+
+
+def test_country_codes_of_a_caller_match(caplog):
+    getter = _Getter([_entry(1, country_code="pt"), _entry(2, country_code="Lisbon, PT")])
+    session = ProxySession(proxy_provider=getter, country_codes=["Pt"])
+    assert session.current_proxy["http"].endswith(":1")
+    assert "unknown country 'Lisbon, PT'" in caplog.text

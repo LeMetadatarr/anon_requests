@@ -34,6 +34,25 @@ class BaseSession:
     def rotate_identity(self) -> None:
         """Apply a new anonymity identity to the current session."""
 
+    @property
+    def headers(self):
+        """The headers of the inner session."""
+        return self.session.headers
+
+    @property
+    def cookies(self):
+        """The cookie jar of the inner session."""
+        return self.session.cookies
+
+    def request(self, method: str, url: str, **kwargs: Any) -> requests.Response:
+        return self.session.request(method, url, **kwargs)
+
+    def head(self, *args: Any, **kwargs: Any) -> requests.Response:
+        return self.session.head(*args, **kwargs)
+
+    def options(self, *args: Any, **kwargs: Any) -> requests.Response:
+        return self.session.options(*args, **kwargs)
+
     def get(self, *args: Any, **kwargs: Any) -> requests.Response:
         return self.session.get(*args, **kwargs)
 

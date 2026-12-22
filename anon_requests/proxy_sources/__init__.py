@@ -35,6 +35,11 @@ def _usable(proxies: list) -> list:
         urls = proxy_urls(proxy.get("urls"))
         if urls:
             proxy["urls"] = urls
+            code = proxy.get("country_code")
+            if code and len(code) == 2:
+                proxy["country_code"] = code.upper()
+            elif code:
+                LOG.warning("unknown country %r: no country_codes filter matches it", code)
             usable.append(proxy)
         else:
             LOG.warning("proxy entry dropped, no valid proxy URL: %s", proxy.get("ip"))

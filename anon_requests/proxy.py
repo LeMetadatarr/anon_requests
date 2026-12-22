@@ -131,7 +131,7 @@ class ProxySession(BaseSession):
         self.proxy_provider = proxy_provider
         self.proxy_type = proxy_type
         self.anonymity = proxy_anonymity
-        self.country_codes = country_codes or []
+        self.country_codes = [code.upper() for code in country_codes or []]
         if validate:
             self.proxy_provider.validate()
         self.proxy_provider.use_bad = not ignore_bad
@@ -203,6 +203,15 @@ class RotatingProxySession(ProxySession):
             except Exception as exc:  # a transport of its own raises its own errors
                 error = exc  # next proxy
         raise NoMoreProxies(f"{self.max_tries} proxies failed") from error
+
+    def request(self, method: str, url: str, **kwargs: Any) -> requests.Response:
+        return self._send("request", method, url, **kwargs)
+
+    def head(self, *args: Any, **kwargs: Any) -> requests.Response:
+        return self._send("head", *args, **kwargs)
+
+    def options(self, *args: Any, **kwargs: Any) -> requests.Response:
+        return self._send("options", *args, **kwargs)
 
     def get(self, *args: Any, **kwargs: Any) -> requests.Response:
         return self._send("get", *args, **kwargs)

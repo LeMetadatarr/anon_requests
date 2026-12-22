@@ -28,6 +28,7 @@ class TorSession(BaseSession):
         local_dns: bool = False,
     ) -> None:
         self.local_dns = local_dns
+        self.session = None
         self.proxy_port = proxy_port
         self.ctrl_port = ctrl_port
 
@@ -41,8 +42,14 @@ class TorSession(BaseSession):
         super().__init__(session_factory=session_factory)
 
     def refresh_session(self) -> None:
-        """Build a fresh session bound to the local Tor SOCKS proxy."""
+        """Build a fresh session bound to the local Tor SOCKS proxy.
+
+        The headers carry over; the cookies do not.
+        """
+        old = self.session
         self.session = self._session_factory()
+        if old is not None:
+            self.session.headers = old.headers.copy()
         guard(self.session, self.local_dns)
         scheme = "socks5" if self.local_dns else "socks5h"
         proxy = f"{scheme}://127.0.0.1:{self.proxy_port}"
@@ -92,6 +99,18 @@ class TorSession(BaseSession):
 
 class RotatingTorSession(TorSession):
     """A :class:`TorSession` that rotates the circuit before every request."""
+
+    def request(self, *args: Any, **kwargs: Any) -> requests.Response:
+        self.rotate_identity()
+        return super().request(*args, **kwargs)
+
+    def head(self, *args: Any, **kwargs: Any) -> requests.Response:
+        self.rotate_identity()
+        return super().head(*args, **kwargs)
+
+    def options(self, *args: Any, **kwargs: Any) -> requests.Response:
+        self.rotate_identity()
+        return super().options(*args, **kwargs)
 
     def get(self, *args: Any, **kwargs: Any) -> requests.Response:
         self.rotate_identity()

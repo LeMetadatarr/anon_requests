@@ -223,6 +223,36 @@ def test_redirect_to_a_scheme_without_a_proxy_is_refused(net):
     assert _leaks(net) == ([], [])
 
 
+@pytest.mark.parametrize("cls", [ProxySession, RotatingProxySession])
+@pytest.mark.parametrize("given", ["http", "https"])
+@pytest.mark.parametrize("version", [5, 4])
+def test_a_socks_url_for_one_scheme_serves_both(net, cls, given, version):
+    """A SOCKS proxy carries any TCP, so the other scheme takes the same URL."""
+    server = net.socks5 if version == 5 else net.socks4
+    url = f"socks{version}://127.0.0.1:{server.port}"
+    session = _proxy_session(cls, {"ip": "127.0.0.1", "urls": {given: url}})
+    assert set(session.current_proxy) == {"http", "https"}
+    assert len(set(session.current_proxy.values())) == 1
+    assert _leaks(net) == ([], [])
+
+
+def test_redirect_to_https_stays_on_the_socks_proxy(net):
+    """A transport with its own redirects picks the proxy of each hop from the
+    mapping that it gets."""
+    hops = []
+
+    class Own(requests.Session):
+        def request(self, method, url, **kwargs):
+            hops.append(requests.utils.select_proxy(f"https://{TARGET}/", kwargs["proxies"]))
+
+    url = f"socks5://127.0.0.1:{net.socks5.port}"
+    session = _proxy_session(ProxySession, {"ip": "127.0.0.1", "urls": {"http": url}},
+                             session_factory=Own)
+    session.get(f"http://{TARGET}/")
+    assert hops == [f"socks5h://127.0.0.1:{net.socks5.port}"]
+    assert session.session._anon_guarded  # unblock_requests reads it
+
+
 def test_dead_proxy_has_no_direct_fallback(net):
     dead = socket.socket()
     dead.bind(("127.0.0.1", 0))

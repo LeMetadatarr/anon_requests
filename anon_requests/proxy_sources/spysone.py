@@ -26,10 +26,6 @@ class SpysOne(ProxyGetter):
                 if not fields[0][0].isdigit():
                     continue
                 ip = fields[0].split(":")[0]
-                proxy_urls = {
-                    "http":  ip + ":" + port,
-                    "https":  ip + ":" + port
-                }
                 proxy_type = ProxyType.HTTP
                 if "https" in fields[1].lower():
                     proxy_type = ProxyType.HTTPS
@@ -37,6 +33,13 @@ class SpysOne(ProxyGetter):
                     proxy_type = ProxyType.SOCKS5
                 elif "socks4" in fields[1].lower():
                     proxy_type = ProxyType.SOCKS4
+
+                if proxy_type in (ProxyType.SOCKS4, ProxyType.SOCKS5):
+                    target = f"{proxy_type.value}://{ip}:{port}"
+                    proxy_urls = {"http": target, "https": target}
+                else:
+                    proxy_urls = {"http": ip + ":" + port,
+                                  "https": ip + ":" + port}
 
                 if fields[2] == "HIA":
                     anon = ProxyAnonymity.ELITE

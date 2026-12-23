@@ -1,6 +1,10 @@
 from anon_requests.proxy_sources import ProxyGetter, ProxyAnonymity, ProxyType
+import re
 import requests
 import bs4
+
+# proxydb.net hides ip:port in the row's anchor: /<ip>/<port>#<protocol>
+_PROXYDB_HREF = re.compile(r"/(\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3})/(\d+)(?:#(\w+))?")
 
 
 class ProxyDB(ProxyGetter):
@@ -39,58 +43,58 @@ class ProxyDB(ProxyGetter):
             page = requests.get(self.url, headers=self.headers, params=params)
             doc = bs4.BeautifulSoup(page.content, features="html.parser")
             for el in doc.find_all("tr"):
-                fields = [e.text for e in el.find_all("td")]
-                if not len(fields):
-                    continue
-                fields = [f.strip() for f in fields]
-                ip, port = fields[0].split(":")
-                host = fields[1]
-                country_code = fields[2]
-                isp = fields[3]
-                protocol = fields[4].lower()
-                anon = fields[5].lower()
-                uptime = fields[6]
-                ping = fields[7]
-                ts = fields[-1]
-                proxy_urls = {
-                    "http": ip + ":" + port,
-                    "https": ip + ":" + port
-                }
-                proxy_type = ProxyType.HTTPS
-                if protocol == "http":
-                    proxy_type = ProxyType.HTTP
-                elif protocol == "socks4":
-                    proxy_type = ProxyType.SOCKS4
-                    proxy_urls = {
-                        "http": "socks4://" + ip + ":" + port,
-                        "https": "socks4://" + ip + ":" + port
-                    }
-                elif protocol == "socks5":
-                    proxy_type = ProxyType.SOCKS5
-                    proxy_urls = {
-                        "http": "socks5://" + ip + ":" + port,
-                        "https": "socks5://" + ip + ":" + port
-                    }
+                try:
+                    fields = [e.get_text(strip=True) for e in el.find_all("td")]
+                    if len(fields) < 5:
+                        continue
+                    # ip/port live in the row anchor, not the (obfuscated) cells
+                    link = el.find("a", href=_PROXYDB_HREF)
+                    if not link:
+                        continue
+                    m = _PROXYDB_HREF.search(link["href"])
+                    if not m:
+                        continue
+                    ip, port, href_proto = m.group(1), m.group(2), m.group(3)
+                    protocol = (href_proto or fields[2]).lower()
+                    country_code = fields[3]
+                    anon = fields[4].replace("*", "").strip().lower()
+                    uptime = fields[5] if len(fields) > 5 else ""
+                    ping = fields[6] if len(fields) > 6 else ""
+                    ts = fields[-1]
 
-                if anon == "elite":
-                    anon = ProxyAnonymity.ELITE
-                elif anon == "anonymous":
-                    anon = ProxyAnonymity.ANONYMOUS
-                elif anon == "distorting":
-                    anon = ProxyAnonymity.DISTORTING
-                else:
-                    anon = ProxyAnonymity.TRANSPARENT
-                yield {"ip": ip,
-                       "port": port,
-                       "country_code": country_code,
-                       "isp": isp,
-                       "uptime": uptime,
-                       "ping": ping,
-                       "host": host,
-                       "proxy_anonymity": anon,
-                       "proxy_type": proxy_type,
-                       "urls": proxy_urls,
-                       "last_checked": ts}
+                    proxy_urls = {"http": ip + ":" + port,
+                                  "https": ip + ":" + port}
+                    proxy_type = ProxyType.HTTPS
+                    if protocol == "http":
+                        proxy_type = ProxyType.HTTP
+                    elif protocol == "socks4":
+                        proxy_type = ProxyType.SOCKS4
+                        proxy_urls = {"http": "socks4://" + ip + ":" + port,
+                                      "https": "socks4://" + ip + ":" + port}
+                    elif protocol == "socks5":
+                        proxy_type = ProxyType.SOCKS5
+                        proxy_urls = {"http": "socks5://" + ip + ":" + port,
+                                      "https": "socks5://" + ip + ":" + port}
+
+                    if anon == "elite":
+                        anon = ProxyAnonymity.ELITE
+                    elif anon == "anonymous":
+                        anon = ProxyAnonymity.ANONYMOUS
+                    elif anon == "distorting":
+                        anon = ProxyAnonymity.DISTORTING
+                    else:
+                        anon = ProxyAnonymity.TRANSPARENT
+                    yield {"ip": ip,
+                           "port": port,
+                           "country_code": country_code,
+                           "uptime": uptime,
+                           "ping": ping,
+                           "proxy_anonymity": anon,
+                           "proxy_type": proxy_type,
+                           "urls": proxy_urls,
+                           "last_checked": ts}
+                except Exception:
+                    continue
 
     def scrap_proxy_list(self):
         proxies = []

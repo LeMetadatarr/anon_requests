@@ -1,16 +1,24 @@
+import logging
+
 from anon_requests.proxy_sources import ProxyGetter, ProxyAnonymity, ProxyType
 import bs4
+
+LOG = logging.getLogger(__name__)
 
 _COLUMNS = ("ip:port", "country", "anonymity", "last checked")
 
 
+def _text(cell):
+    return cell.get_text(strip=True)
+
+
 def _rows(doc, *columns):
-    """Rows of the table that has *columns*, as header name -> cell text."""
+    """Rows of the table that has *columns*, as header name -> cell."""
     for table in doc.find_all("table"):
         names = [th.get_text(strip=True).lower() for th in table.find_all("th")]
         if set(columns) <= set(names):
             for row in table.find_all("tr"):
-                cells = [td.get_text(strip=True) for td in row.find_all("td")]
+                cells = row.find_all("td")
                 if len(cells) == len(names):
                     yield dict(zip(names, cells))
             return
@@ -25,18 +33,27 @@ def _anonymity(text):
     return ProxyAnonymity.TRANSPARENT
 
 
-def _entry(row, proxy_type, scheme):
+def _country_code(cell):
+    """The code in the flag icon of the country cell, or ``""``."""
+    flag = cell.find("span", class_="flag")
+    for name in flag.get("class", []) if flag else []:
+        if name.startswith("flag-") and len(name) == 7:
+            return name[5:].upper()
+    LOG.warning("no country code for %r", _text(cell))
+    return ""
+
+
+def _entry(cells, proxy_type, scheme):
+    row = {name: _text(cell) for name, cell in cells.items()}
     ip, _, port = row["ip:port"].partition(":")
     urls = {}
     if ip and port.isdigit():
         url = f"{scheme}{ip}:{port}"
         urls = {"http": url, "https": url}
-    country = row["country"]
     return {"ip": ip,
             "port": port,
-            # the pages give country names; a code only where the cell is one
-            "country_code": country if len(country) == 2 else "",
-            "country_name": country,
+            "country_code": _country_code(cells["country"]),
+            "country_name": row["country"],
             "proxy_anonymity": _anonymity(row["anonymity"]),
             "proxy_type": proxy_type,
             "urls": urls,
@@ -50,9 +67,9 @@ class FreeProxyList(ProxyGetter):
         page = self.session.get(self.url, headers=self.headers)
         doc = bs4.BeautifulSoup(page.content, features="html.parser")
         types = {"HTTP": ProxyType.HTTP, "HTTPS": ProxyType.HTTPS}
-        return [_entry(row, types[row["protocol"].upper()], "")
+        return [_entry(row, types[_text(row["protocol"]).upper()], "")
                 for row in _rows(doc, "protocol", *_COLUMNS)
-                if row["protocol"].upper() in types]
+                if _text(row["protocol"]).upper() in types]
 
 
 class SocksProxy(ProxyGetter):
@@ -62,10 +79,10 @@ class SocksProxy(ProxyGetter):
         page = self.session.get(self.url, headers=self.headers)
         doc = bs4.BeautifulSoup(page.content, features="html.parser")
         types = {"SOCKS4": ProxyType.SOCKS4, "SOCKS5": ProxyType.SOCKS5}
-        return [_entry(row, types[row["socks version"].upper()],
-                       row["socks version"].lower() + "://")
+        return [_entry(row, types[_text(row["socks version"]).upper()],
+                       _text(row["socks version"]).lower() + "://")
                 for row in _rows(doc, "socks version", *_COLUMNS)
-                if row["socks version"].upper() in types]
+                if _text(row["socks version"]).upper() in types]
 
 
 class SSLProxies(FreeProxyList):

@@ -36,9 +36,9 @@ from anon_requests import RotatingProxySession, ProxyType
 # validate=True checks each scraped proxy works first (slower, more reliable)
 with RotatingProxySession(proxy_type=ProxyType.SOCKS5, validate=True) as session:
     for _ in range(5):
-        # rotates to a new proxy before each request, retrying until 200
+        # rotates to a new proxy before each request; tries up to 10 proxies on errors
         r = session.get("https://ipecho.net/plain", timeout=5)
-        print(r.text)        # a different IP each time
+        print(r.text)        # the address of the proxy
 ```
 
 Proxies are scraped from several public lists (free-proxy-list.net,

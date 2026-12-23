@@ -131,9 +131,13 @@ class ProxySession(BaseSession):
         self.proxy_provider = proxy_provider
         self.proxy_type = proxy_type
         self.anonymity = proxy_anonymity
-        self.country_codes = country_codes or []
+        self.country_codes = [code.upper() for code in country_codes or []]
+        for code in self.country_codes:
+            if len(code) != 2 or not code.isalpha():
+                raise ValueError(f"country_codes takes two-letter codes, not {code!r}")
         if validate:
             self.proxy_provider.validate()
+        self.proxy_provider.use_bad = not ignore_bad
         if ignore_bad:
             self.proxy_provider.remove_bad_proxies()
         super().__init__(session_factory=session_factory)
@@ -173,60 +177,60 @@ class ProxySession(BaseSession):
 
 
 class RotatingProxySession(ProxySession):
-    """A :class:`ProxySession` that rotates the proxy before every request."""
+    """A :class:`ProxySession` that rotates the proxy before every request.
+
+    A request tries at most *max_tries* proxies and then raises
+    :class:`~anon_requests.exceptions.NoMoreProxies`.
+    """
+
+    def __init__(self, *args: Any, max_tries: int = 10, **kwargs: Any) -> None:
+        self.max_tries = max_tries
+        super().__init__(*args, **kwargs)
+
+    def rotate_identity(self) -> None:
+        """Bind the next proxy, recycling used ones when all were used."""
+        try:
+            super().rotate_identity()
+        except NoMoreProxies:
+            if not self.proxy_provider.used_proxies:
+                raise  # none matches the filters
+            self.proxy_provider.used_proxies = []
+            super().rotate_identity()
 
     def rotate(self) -> None:
-        """Advance to the next proxy, recycling used ones when exhausted."""
-        try:
-            self.rotate_identity()
-        except NoMoreProxies:
-            if len(self.proxy_provider.used_proxies) == 0:
-                raise  # no proxies scrapped at all
-            # reset used proxy list
-            self.proxy_provider.used_proxies = []
+        """Advance to the next proxy."""
         self.rotate_identity()
 
-    def get(self, *args: Any, **kwargs: Any) -> requests.Response:
-        while True:
+    def _send(self, method: str, *args: Any, **kwargs: Any) -> requests.Response:
+        error: Exception | None = None
+        for _ in range(self.max_tries):
+            self.rotate()
             try:
-                self.rotate()
-                return self.session.get(*args, **kwargs)
-            except Exception:
-                # next proxy
-                pass
+                return getattr(self.session, method)(*args, **kwargs)
+            except Exception as exc:  # a transport of its own raises its own errors
+                error = exc  # next proxy
+        raise NoMoreProxies(f"{self.max_tries} proxies failed") from error
+
+    def request(self, method: str, url: str, **kwargs: Any) -> requests.Response:
+        return self._send("request", method, url, **kwargs)
+
+    def head(self, *args: Any, **kwargs: Any) -> requests.Response:
+        return self._send("head", *args, **kwargs)
+
+    def options(self, *args: Any, **kwargs: Any) -> requests.Response:
+        return self._send("options", *args, **kwargs)
+
+    def get(self, *args: Any, **kwargs: Any) -> requests.Response:
+        return self._send("get", *args, **kwargs)
 
     def post(self, *args: Any, **kwargs: Any) -> requests.Response:
-        while True:
-            try:
-                self.rotate()
-                return self.session.post(*args, **kwargs)
-            except Exception:
-                # next proxy
-                pass
+        return self._send("post", *args, **kwargs)
 
     def put(self, *args: Any, **kwargs: Any) -> requests.Response:
-        while True:
-            try:
-                self.rotate()
-                return self.session.put(*args, **kwargs)
-            except Exception:
-                # next proxy
-                pass
+        return self._send("put", *args, **kwargs)
 
     def patch(self, *args: Any, **kwargs: Any) -> requests.Response:
-        while True:
-            try:
-                self.rotate()
-                return self.session.patch(*args, **kwargs)
-            except Exception:
-                # next proxy
-                pass
+        return self._send("patch", *args, **kwargs)
 
     def delete(self, *args: Any, **kwargs: Any) -> requests.Response:
-        while True:
-            try:
-                self.rotate()
-                return self.session.delete(*args, **kwargs)
-            except Exception:
-                # next proxy
-                pass
+        return self._send("delete", *args, **kwargs)

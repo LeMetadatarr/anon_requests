@@ -13,13 +13,13 @@ requires-python = ">=3.11"
 dependencies = [
     "requests>=2.11.0",
     "PySocks>=1.5.7",
-    "stem>=1.4.0",
     "bs4",
     "requests_cache",
 ]
 
 [project.optional-dependencies]
-test = ["pytest"]
+tor = ["stem>=1.4.0"]
+test = ["pytest", "stem>=1.4.0"]
 
 [project.urls]
 Homepage = "https://github.com/LeMetadatarr/anon_requests"

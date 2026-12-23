@@ -64,7 +64,8 @@ externally-running Tor is left alone.
   transport ([composition.md](composition.md)) when you also hit Cloudflare.
 - **`current_proxy`** reflects the proxy currently bound to the inner session;
   on a `RotatingProxySession` it changes every request.
-- SOCKS support needs `PySocks`; Tor control needs `stem` (both declared deps).
+- SOCKS support needs `PySocks`, a dependency. Tor control needs `stem`, which
+  the `tor` extra installs.
 
 ## See also
 

@@ -4,12 +4,16 @@ import time
 from typing import Any, Callable
 
 import requests
-import stem
-from stem.control import Controller
-from stem.process import launch_tor_with_config
 
 from anon_requests.base_session import BaseSession
 from anon_requests.guard import guard
+
+try:
+    import stem
+    from stem.control import Controller
+    from stem.process import launch_tor_with_config
+except ImportError:  # the "tor" extra is not installed; TorSession says so
+    stem = Controller = launch_tor_with_config = None
 
 
 class TorSession(BaseSession):
@@ -27,6 +31,9 @@ class TorSession(BaseSession):
         session_factory: Callable[[], requests.Session] = requests.Session,
         local_dns: bool = False,
     ) -> None:
+        if stem is None:
+            raise ImportError(
+                "Tor sessions need the 'tor' extra: pip install 'anon_requests[tor]'")
         self.local_dns = local_dns
         self.session = None
         self.proxy_port = proxy_port

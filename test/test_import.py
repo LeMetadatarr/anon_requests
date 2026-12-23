@@ -1,5 +1,8 @@
 """Offline import and composability tests. No network/Tor/proxies required."""
 
+import subprocess
+import sys
+
 import requests
 
 import anon_requests
@@ -72,3 +75,19 @@ def test_context_manager_closes_session():
     with BaseSession() as session:
         session.session.close = lambda: closed.append(True)
     assert closed == [True]
+
+
+def test_without_stem_the_import_works_and_tor_names_the_extra():
+    code = """
+import sys
+sys.modules["stem"] = None
+import anon_requests
+for cls in (anon_requests.TorSession, anon_requests.RotatingTorSession):
+    try:
+        cls()
+    except ImportError as error:
+        assert "anon_requests[tor]" in str(error), error
+    else:
+        raise AssertionError("no ImportError")
+"""
+    subprocess.run([sys.executable, "-c", code], check=True)

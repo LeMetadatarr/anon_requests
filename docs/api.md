@@ -56,7 +56,8 @@ TorSession(
 )
 ```
 
-Routes through Tor's SOCKS proxy. If no Tor process is listening on the given
+These classes need the `tor` extra (`pip install 'anon_requests[tor]'`), and
+raise `ImportError` without it. Routes through Tor's SOCKS proxy. If no Tor process is listening on the given
 ports, one is launched and owned by the session (closed on exit). `password` is
 the Tor control-port password. `RotatingTorSession` requests a **new circuit
 before every request**; `TorSession` keeps one circuit.

@@ -20,6 +20,7 @@ ProxySession(
     validate: bool = False,
     ignore_bad: bool = True,
     session_factory: Callable[[], requests.Session] = requests.Session,
+    local_dns: bool = False,
 )
 ```
 
@@ -31,6 +32,7 @@ ProxySession(
 | `country_codes` | Restrict to these countries (a random one is picked per rotation). |
 | `validate` | Test each proxy before use (slower, more reliable). |
 | `ignore_bad` | Drop proxies that failed validation. |
+| `local_dns` | Resolve host names on this machine for SOCKS proxies. |
 | `session_factory` | Builds the inner `requests.Session` — inject a subclass here. |
 
 - `ProxySession` picks one proxy at construction and keeps it.
@@ -49,6 +51,7 @@ TorSession(
     ctrl_port: int = 9051,
     password: str | None = None,
     session_factory: Callable[[], requests.Session] = requests.Session,
+    local_dns: bool = False,
 )
 ```
 
@@ -77,6 +80,7 @@ bookkeeping. Subclass `ProxyGetter` to supply your own source — see
 
 ## Exceptions
 
+- `ProxyRequired` — a request had no valid proxy, so it was not sent.
 - `NoMoreProxies` — raised by the rotating session when every proxy has been
   tried and `ignore_bad=False`.
 
@@ -98,6 +102,6 @@ from anon_requests import (
     ProxySession, RotatingProxySession,
     TorSession, RotatingTorSession,
     ProxyType, ProxyAnonymity, ProxyLeech,
-    NoMoreProxies,
+    NoMoreProxies, ProxyRequired,
 )
 ```

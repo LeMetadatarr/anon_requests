@@ -1,4 +1,4 @@
-from anon_requests.exceptions import NoMoreProxies
+from anon_requests.exceptions import NoMoreProxies, ProxyRequired
 from anon_requests.proxy import (
     ProxyAnonymity,
     ProxyLeech,
@@ -17,4 +17,5 @@ __all__ = [
     "ProxyLeech",
     "RotatingProxySession",
     "NoMoreProxies",
+    "ProxyRequired",
 ]

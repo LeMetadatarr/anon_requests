@@ -53,7 +53,12 @@ releases can send these requests directly.
 ## What the proxy check covers
 
 A proxy or Tor session raises `ProxyRequired` in place of a request without a
-proxy. The session cannot be pickled or copied. The check has these limits:
+proxy. The session cannot be pickled or copied.
+
+A SOCKS URL that a proxy mapping has for only one of `http` and `https` serves
+both. An HTTP proxy URL serves only the scheme that it has in the mapping.
+
+The check has these limits:
 
 - A factory whose sessions have their own `request()` method must use the
   proxies that the method gets. `anon_requests` gives them, but cannot make the

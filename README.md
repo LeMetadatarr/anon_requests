@@ -1,104 +1,79 @@
-# Anon Requests
+# anon_requests
+<!-- agent-hint
+covers: what the library does, install, one example, links
+source: anon_requests/__init__.py, anon_requests/proxy.py, anon_requests/guard.py, pyproject.toml
+generated: no
+verify: python ../.github/scripts/check_examples.py
+see: docs/index.md
+-->
 
-anonymous python requests
+`anon_requests` sends HTTP requests through public proxies or through Tor. A proxy session or a Tor session sends no request without a proxy.
 
 ## Install
 
+Python 3.11 or later.
+
 ```bash
-pip install anon_requests
-pip install 'anon_requests[tor]'    # for TorSession and RotatingTorSession
+git clone https://github.com/LeMetadatarr/anon_requests
+cd anon_requests
+uv venv
+source .venv/bin/activate
+uv pip install --prerelease=allow .
 ```
 
-## Usage
+The Tor sessions need the extra `anon_requests[tor]`: `uv pip install --prerelease=allow ".[tor]"`.
 
-see [examples folder](./examples) for more use cases
+## Example
 
-Proxies
-```python
-from anon_requests import RotatingProxySession
-from anon_requests import ProxyType
-
-# validate=True will check if all proxies are functioning (default False)
-# validated proxies will be used first
-# proxies that failed the check are dropped
-# everytime it runs out of unused proxies, it will start reusing old ones
-# pass ignore_bad=False to keep "bad" proxies as the last choice (default True)
-with RotatingProxySession(proxy_type=ProxyType.SOCKS5, validate=True) \
-        as session:
-    for i in range(5):
-        # every request rotates proxy before being made
-        # a proxy that raises an error is replaced by the next one
-        # will only repeat a proxy once all have been tried
-        # after 10 failed proxies it raises NoMoreProxies (set max_tries to change this)
-        response = session.get('https://ipecho.net/plain', timeout=5)
-        print(response.text)  # the address of the proxy
-```
-
-Tor
-```python
-from anon_requests import RotatingTorSession
-
-# Choose a proxy port, a control port, and a password.
-# Defaults are 9050, 9051, and None respectively.
-# If there is already a Tor process listening the specified
-# ports, TorSession will use that one.
-# Otherwise, it will create a new Tor process,
-# and terminate it at the end.
-with RotatingTorSession(proxy_port=9050, ctrl_port=9051,
-                        password="MYSUPERSAFEPSWD") as session:
-    for i in range(5):
-        response = session.get('https://ipecho.net/plain')
-        print(response.text)  # not your IP address, different every time
-```
-
-## Custom transport
-
-Every session accepts a `session_factory` — any callable returning a
-`requests.Session` (the default is `requests.Session`). Rotation and proxy/Tor
-settings are applied to whatever session the factory returns, so you can layer
-a custom transport (for example an anti-bot session that bypasses Cloudflare)
-under the rotation.
+This example sends nothing to the network. The proxy address is made up, and an adapter answers in place of the proxy. The provider gives a SOCKS proxy for `https` only, and the `http` request uses it too.
 
 ```python
-from anon_requests import RotatingProxySession, ProxyType
+import requests
+from anon_requests import ProxySession
+from anon_requests.proxy_sources import ProxyGetter
 
-# any requests.Session subclass works here
-with RotatingProxySession(
-        proxy_type=ProxyType.SOCKS5,
-        session_factory=lambda: MyAntiBotSession()) as session:
-    response = session.get('https://ipecho.net/plain', timeout=5)
+
+class OneProxy(ProxyGetter):
+    def scrap_proxy_list(self):
+        return [{"urls": {"https": "socks5://192.0.2.1:1080"}}]
+
+
+class ShowProxy(requests.adapters.BaseAdapter):
+    def send(self, request, proxies=None, **kwargs):
+        response = requests.Response()
+        response.status_code, response.url, response.request = 200, request.url, request
+        response._content = proxies["http"].encode()
+        return response
+
+    def close(self):
+        pass
+
+
+def factory():
+    session = requests.Session()
+    session.mount("http://", ShowProxy())
+    return session
+
+
+with ProxySession(proxy_provider=OneProxy(), session_factory=factory) as session:
+    print(session.get("http://example.com/").text)
 ```
 
-See [examples/composable_transport.py](./examples/composable_transport.py).
+```text
+socks5h://192.0.2.1:1080
+```
 
-## Proxy Sources
+Without `proxy_provider`, the session reads the public proxy lists. See [Proxies](docs/proxies.md).
 
-Proxies are scrapped from the following websites
+## Documentation
 
-- https://free-proxy-list.net
-- https://www.socks-proxy.net
-- https://www.sslproxies.org
-- https://www.us-proxy.org
-- https://hidemy.name
-- http://proxydb.net
-- https://www.proxynova.com
-- https://api.proxyscrape.com
-- https://proxylist.geonode.com
-- http://pubproxy.com
-- https://www.my-proxy.com
-- https://sshocean.com
-- https://spys.me
-- https://spys.one
-- assorted GitHub-hosted proxy lists (TheSpeedX, monosans, roosterkid,
-  hookzof, sunny9577, zloi-user, proxifly, jetkai)
+| Page | Content |
+| :--- | :--- |
+| [Index](docs/index.md) | The reading order |
+| [Proxies](docs/proxies.md) | Proxy sessions, filters, SOCKS, your own list, errors |
+| [Tor](docs/tor.md) | Tor sessions and circuits |
+| [Your own transport](docs/composition.md) | `session_factory` and its limits |
 
-## Related projects
+## Related project
 
-- [unblock_requests](https://github.com/LeMetadatarr/unblock_requests) — anti-bot
-  transport (Cloudflare bypass) that composes with `anon_requests` via the
-  `session_factory` hook, see [docs/composition.md](docs/composition.md)
-
-## TODO
-
-- import/export proxy list
-- suggest more in github issues!
+[unblock_requests](https://github.com/LeMetadatarr/unblock_requests) is a transport for sites that block plain requests. It can run under `anon_requests`.

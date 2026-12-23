@@ -1,85 +1,91 @@
-# Proxies — sources, validation, rotation
+# Proxies
+<!-- agent-hint
+covers: ProxySession, RotatingProxySession, filters, proxy URL rules, custom providers, validation, errors
+source: anon_requests/proxy.py, anon_requests/guard.py, anon_requests/proxy_sources/__init__.py, anon_requests/exceptions.py
+generated: no
+verify: python ../.github/scripts/check_examples.py
+see: composition.md
+-->
 
-## Where proxies come from
+A `ProxySession` keeps one proxy. A `RotatingProxySession` changes the proxy before each request. This page tells how to choose proxies and what fails.
 
-By default a `ProxySession`/`RotatingProxySession` uses `ProxyLeech`, which
-concurrently scrapes many public proxy lists and merges them:
+## A request without a usable proxy
 
-- **HTML/JS scrapers** — free-proxy-list.net, socks-proxy.net,
-  sslproxies.org, proxydb, proxynova, spys.me/.one, ssh-ocean, hidemyname,
-  my-proxy.com.
-- **JSON / text APIs** — proxyscrape (http/socks4/socks5), geonode, pubproxy.
-- **GitHub community aggregator lists** — TheSpeedX/PROXY-List,
-  monosans/proxy-list (text + JSON), proxifly/free-proxy-list,
-  jetkai/proxy-list, hookzof/socks5_list, roosterkid/openproxylist,
-  sunny9577/proxy-scraper, zloi-user/hideip.me.
-
-These are **free public proxies**: abundant but unreliable and short-lived.
-Plan for churn. Each source parses defensively — a dead site, changed layout,
-or junk line yields fewer/zero proxies from that source rather than breaking the
-leech.
-
-## Filtering
+This example sends nothing. The list holds only an HTTP proxy for `http`, so an `https` request has no proxy.
 
 ```python
-from anon_requests import RotatingProxySession, ProxyType, ProxyAnonymity
+from anon_requests import ProxyRequired, ProxySession
+from anon_requests.proxy_sources import ProxyGetter
 
-session = RotatingProxySession(
-    proxy_type=ProxyType.SOCKS5,            # or "socks5"
-    proxy_anonymity=ProxyAnonymity.ELITE,   # hide that you're proxying at all
-    country_codes=["US", "DE", "NL"],       # random pick among these per rotation
-)
+
+class HttpOnly(ProxyGetter):
+    def scrap_proxy_list(self):
+        return [{"urls": {"http": "http://192.0.2.1:8080"}}]
+
+
+with ProxySession(proxy_provider=HttpOnly()) as session:
+    print(session.current_proxy)
+    try:
+        session.get("https://example.com/")
+    except ProxyRequired as error:
+        print(error)
 ```
 
-- **`proxy_type`** — `HTTP` / `HTTPS` / `SOCKS4` / `SOCKS5` / `ANY`.
-  SOCKS5 needs `PySocks` (a declared dependency).
-- **`proxy_anonymity`** — `TRANSPARENT` (forwards your IP), `ANONYMOUS`,
-  `ELITE` (hides that a proxy is used), `ANY`.
-- **`country_codes`** — two-letter codes that restrict the exit country (a country
-  name raises `ValueError`); one is chosen at random each
-  rotation.
-
-## Validation & churn handling
-
-```python
-# validate up front: each proxy is tested, dead ones dropped
-RotatingProxySession(validate=True, ignore_bad=True)
+```text
+{'http': 'http://192.0.2.1:8080'}
+no valid proxy for https://example.com/: nothing was sent
 ```
 
-- `validate=True` — test every scraped proxy before use. Slower to start, far
-  fewer mid-run failures. Validated proxies are tried first.
-- `ignore_bad=True` (default) — drop proxies that failed validation. Set
-  `False` to use them as the last choice.
+## Sessions
 
-`RotatingProxySession` rotates **before each request** and goes to the next proxy
-when a request raises, at most `max_tries` times. Then it raises `NoMoreProxies`.
-Once every proxy has been tried it starts reusing them.
+Both sessions have `get`, `post`, `put`, `patch`, `delete`, `head`, `options`, `request`, `close`, `headers`, `cookies` and `with`. They wrap a `requests.Session` and are not subclasses of it.
 
-```python
-with RotatingProxySession(proxy_type=ProxyType.SOCKS5, validate=True) as s:
-    for _ in range(10):
-        print(s.get("https://ipecho.net/plain", timeout=5).text)
-```
+| Argument | Meaning |
+| :--- | :--- |
+| `proxy_provider` | Source of proxies. The default is `ProxyLeech`, which reads public lists |
+| `proxy_type` | `ProxyType.HTTP`, `HTTPS`, `SOCKS4`, `SOCKS5` or `ANY` |
+| `proxy_anonymity` | `ProxyAnonymity.TRANSPARENT`, `ANONYMOUS`, `DISTORTING`, `ELITE` or `ANY` |
+| `country_codes` | Two-letter codes. Each change of proxy picks one at random. Another value raises `ValueError` |
+| `validate` | Test each proxy before use, with a request to `http://ipecho.net/plain` and a time limit of 5 seconds |
+| `ignore_bad` | `True` (default) drops the proxies that failed the test. With `False` they are the last choice |
+| `session_factory` | Builds the inner session, see [Your own transport](composition.md) |
+| `local_dns` | `True` resolves host names on this machine for SOCKS proxies |
+| `max_tries` | `RotatingProxySession` only: the number of proxies to try for one request. The default is 10 |
 
-> Each try can wait for the whole `timeout=`, so always pass one.
+`current_proxy` is the proxy mapping of the session. `set_proxy(mapping)` sets one, and `rotate_identity()` takes the next one. The session sets no headers of its own. A change of proxy keeps the headers and the cookies.
 
-## Pinning a single proxy
+## Proxy URLs
 
-```python
-from anon_requests import ProxySession
-with ProxySession(proxy_type="https") as s:
-    print(s.current_proxy)          # the bound mapping
-    s.get(url); s.get(url2)         # same proxy both times
-    s.rotate_identity()             # manually pick a fresh one
-    s.set_proxy({"http": "http://1.2.3.4:8080", "https": "http://1.2.3.4:8080"})
-```
+A proxy value is a URL with a host and a port. A value without a scheme is an HTTP proxy. The schemes are `http`, `https`, `socks4`, `socks4a`, `socks5` and `socks5h`.
 
-## Just harvesting a proxy list
+- An entry with a SOCKS URL for only one of `http` and `https` uses that URL for both.
+- An HTTP proxy URL serves only the scheme that it has in the entry.
+- Without `local_dns=True`, `socks5` becomes `socks5h` and `socks4` becomes `socks4a`, so the proxy resolves host names.
 
-`ProxyLeech` is usable on its own as a scraper (see `examples/proxy_leech.py`):
+## Retries
 
-```python
-from anon_requests import ProxyLeech, ProxyType
-leech = ProxyLeech(proxy_type=ProxyType.SOCKS5)
-proxies = leech.scrap_proxy_list()    # list of proxy dicts
-```
+A `RotatingProxySession` request that raises goes to the next proxy, at most `max_tries` times. Then it raises `NoMoreProxies`. A `POST` can reach the server more than one time in this way. A response with any status is returned. When all proxies were used, the session uses them again.
+
+Give each request a `timeout`, because each try can wait that long.
+
+## Your own list
+
+Subclass `ProxyGetter` and return a list from `scrap_proxy_list`. Each entry has `urls`, a mapping from `http` and `https` to proxy URLs. The filters read the keys `proxy_type`, `proxy_anonymity` and `country_code`. An entry without a valid URL is dropped with a warning.
+
+`ProxyLeech(proxy_type=ProxyType.SOCKS5).get_proxy_list()` gives the SOCKS5 entries of the public lists without a session.
+
+## Public lists
+
+`ProxyLeech` reads these sources at the same time: free-proxy-list.net, socks-proxy.net, sslproxies.org, us-proxy.org, hidemy.name, proxydb.net, proxynova.com, spys.me, spys.one, sshocean.com, my-proxy.com, pubproxy.com, proxyscrape.com, geonode.com and lists on GitHub. A source that fails gives no entry. The lists are downloaded directly, so the list sites see your address. Public proxies often fail.
+
+## Errors
+
+| Error | Meaning |
+| :--- | :--- |
+| `ProxyRequired` | A request had no valid proxy, so it was not sent. It is a subclass of `requests.exceptions.ProxyError` |
+| `NoMoreProxies` | No proxy matches the filters, or `max_tries` proxies failed. It is a subclass of `StopIteration` |
+
+A proxy session cannot be pickled or copied. It does not read the `HTTP_PROXY` variables.
+
+---
+[← Prev](index.md) · [Home](index.md) · [Next →](tor.md)

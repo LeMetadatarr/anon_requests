@@ -40,9 +40,14 @@ def proxy_url(value: object, local_dns: bool = False) -> str | None:
 
 
 def proxy_urls(urls: Mapping | None, local_dns: bool = False) -> dict:
-    """The valid entries of a proxy mapping."""
+    """The valid entries of a proxy mapping. A SOCKS proxy carries any TCP, so a
+    SOCKS URL for one of ``http`` and ``https`` also serves the other."""
     clean = {key: proxy_url(value, local_dns) for key, value in (urls or {}).items()}
-    return {key: value for key, value in clean.items() if value}
+    clean = {key: value for key, value in clean.items() if value}
+    for key, other in (("http", "https"), ("https", "http")):
+        if clean.get(key, "").startswith("socks"):
+            clean.setdefault(other, clean[key])
+    return clean
 
 
 def _require(urls: Mapping | None, url: str, local_dns: bool) -> dict:

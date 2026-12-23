@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.0.0a1](https://github.com/LeMetadatarr/anon_requests/tree/2.0.0a1) (2026-12-23)
+
+[Full Changelog](https://github.com/LeMetadatarr/anon_requests/compare/1.0.2a1...2.0.0a1)
+
+**Breaking changes:**
+
+- fix!: make stem an optional extra named tor [\#22](https://github.com/LeMetadatarr/anon_requests/pull/22) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [1.0.2a1](https://github.com/LeMetadatarr/anon_requests/tree/1.0.2a1) (2026-12-23)
 
 [Full Changelog](https://github.com/LeMetadatarr/anon_requests/compare/1.0.1a1...1.0.2a1)

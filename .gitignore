@@ -11,7 +11,6 @@ dist/
 htmlcov/
 
 # --- Agent pipeline / local-only docs ---
-AGENTS.md
 TODO.md
 brainstorm.md
 sprint.md

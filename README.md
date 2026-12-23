@@ -7,7 +7,7 @@ verify: python ../.github/scripts/check_examples.py
 see: docs/index.md
 -->
 
-`anon_requests` sends HTTP requests through public proxies or through Tor. A proxy session or a Tor session sends no request without a proxy.
+`anon_requests` sends HTTP requests through public proxies or through Tor. The requests that you send with a proxy session or a Tor session do not go out without a proxy; [Your own transport](docs/composition.md) gives the one exception. The public proxy lists are downloaded directly when the session is made, so the list sites see your address.
 
 ## Install
 

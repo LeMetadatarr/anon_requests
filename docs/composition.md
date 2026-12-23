@@ -40,11 +40,13 @@ my-bot/1.0
 
 ## unblock_requests
 
-The `CloudflareSession` class of [unblock_requests](https://github.com/LeMetadatarr/unblock_requests) is a `requests.Session`, so `session_factory=lambda: CloudflareSession()` works. Install that package too.
+The `CloudflareSession` class of [unblock_requests](https://github.com/LeMetadatarr/unblock_requests) is a `requests.Session`, so `session_factory=lambda: CloudflareSession()` works. Use `unblock_requests` 1.1.2a1 or later. With an earlier release, a redirect to the other scheme can go out directly and show your address.
 
 ## What the proxy check covers
 
-A proxy or Tor session raises `ProxyRequired` in place of a request without a proxy, also on a redirect. A factory whose sessions have their own `request()` method must use the proxies that the method gets. `anon_requests` gives them, but cannot make the transport use them. Such a transport raises `ProxyRequired` when `NO_PROXY` is set.
+With a plain `requests.Session`, a request without a proxy raises `ProxyRequired`, also on a redirect. A session with its own `request()` method is checked for the first URL only. The rest is the work of that session. `anon_requests` gives it the proxies, but cannot make it use them. It raises `ProxyRequired` when `NO_PROXY` is set.
+
+`CloudflareSession` raises `ProxyError` for a redirect without a proxy, from `unblock_requests` 1.1.2a1.
 
 ---
 [← Prev](tor.md) · [Home](index.md)

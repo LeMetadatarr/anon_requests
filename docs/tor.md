@@ -13,6 +13,7 @@ see: proxies.md
 
 - The extra `anon_requests[tor]`, which installs `stem`. Without it, both classes raise `ImportError`.
 - A `tor` program. When no Tor answers on the control port, the session starts one and stops it at the end.
+- A Tor that runs already needs its control port open, with `ControlPort 9051` in `torrc`.
 
 ## Use
 

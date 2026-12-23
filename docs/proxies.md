@@ -52,6 +52,21 @@ Both sessions have `get`, `post`, `put`, `patch`, `delete`, `head`, `options`, `
 | `local_dns` | `True` resolves host names on this machine for SOCKS proxies |
 | `max_tries` | `RotatingProxySession` only: the number of proxies to try for one request. The default is 10 |
 
+A `TRANSPARENT` proxy sends your address to the site, and the default `ANY` includes such proxies. `ELITE` also hides that a proxy is used.
+
+Proxies that passed `validate` are used first. A dead proxy of a `ProxySession` raises. The session does not go direct, and keeps that proxy until `rotate_identity()`.
+
+A session that uses the public lists with validation:
+
+```py
+from anon_requests import ProxyType, RotatingProxySession
+
+with RotatingProxySession(proxy_type=ProxyType.SOCKS5, validate=True) as session:
+    session.get("https://example.com/", timeout=5)
+```
+
+More scripts are in [examples/](../examples).
+
 `current_proxy` is the proxy mapping of the session. `set_proxy(mapping)` sets one, and `rotate_identity()` takes the next one. The session sets no headers of its own. A change of proxy keeps the headers and the cookies.
 
 ## Proxy URLs
@@ -60,7 +75,7 @@ A proxy value is a URL with a host and a port. A value without a scheme is an HT
 
 - An entry with a SOCKS URL for only one of `http` and `https` uses that URL for both.
 - An HTTP proxy URL serves only the scheme that it has in the entry.
-- Without `local_dns=True`, `socks5` becomes `socks5h` and `socks4` becomes `socks4a`, so the proxy resolves host names.
+- Without `local_dns=True`, `socks5` becomes `socks5h` and `socks4` becomes `socks4a`, so the proxy resolves host names. With `local_dns=True`, your DNS server sees the host names.
 
 ## Retries
 

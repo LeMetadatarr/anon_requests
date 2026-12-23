@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.0.2a1](https://github.com/LeMetadatarr/anon_requests/tree/2.0.2a1) (2026-12-23)
+
+[Full Changelog](https://github.com/LeMetadatarr/anon_requests/compare/2.0.1a1...2.0.2a1)
+
+**Merged pull requests:**
+
+- fix: give the example proxies the keys that the filters read [\#28](https://github.com/LeMetadatarr/anon_requests/pull/28) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [2.0.1a1](https://github.com/LeMetadatarr/anon_requests/tree/2.0.1a1) (2026-12-23)
 
 [Full Changelog](https://github.com/LeMetadatarr/anon_requests/compare/2.0.0a1...2.0.1a1)

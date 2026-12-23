@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.0.2a1](https://github.com/LeMetadatarr/anon_requests/tree/1.0.2a1) (2026-12-23)
+
+[Full Changelog](https://github.com/LeMetadatarr/anon_requests/compare/1.0.1a1...1.0.2a1)
+
+**Merged pull requests:**
+
+- fix: bound the rotating session, and match the requests interface [\#19](https://github.com/LeMetadatarr/anon_requests/pull/19) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [1.0.1a1](https://github.com/LeMetadatarr/anon_requests/tree/1.0.1a1) (2026-12-23)
 
 [Full Changelog](https://github.com/LeMetadatarr/anon_requests/compare/1.0.0a5...1.0.1a1)

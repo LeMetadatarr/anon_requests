@@ -6,6 +6,7 @@ anonymous python requests
 
 ```bash
 pip install anon_requests
+pip install 'anon_requests[tor]'    # for TorSession and RotatingTorSession
 ```
 
 ## Usage

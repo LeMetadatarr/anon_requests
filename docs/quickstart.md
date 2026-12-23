@@ -8,11 +8,12 @@ through scraped public proxies or through Tor. Every session behaves like
 
 ```bash
 pip install anon_requests
+pip install 'anon_requests[tor]'    # for the Tor sessions
 ```
 
 Tor features additionally need a working `tor` binary on the host (the library
-can launch one for you) and the `stem` control library (pulled in as a
-dependency).
+can launch one for you) and the `stem` control library, which the `tor` extra
+installs.
 
 ## 2. The mental model
 

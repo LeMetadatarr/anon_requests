@@ -6,8 +6,9 @@ Route requests through the Tor network and get a new exit identity on demand.
 
 - A `tor` binary on the host. If none is already running on the configured
   ports, `anon_requests` launches one and tears it down with the session.
-- The `stem` control library (a declared dependency) to talk to Tor's control
-  port.
+- The `stem` control library, to talk to Tor's control port:
+  `pip install 'anon_requests[tor]'`. Without it, `TorSession` and
+  `RotatingTorSession` raise `ImportError`.
 - Tor's SOCKS proxy (default `9050`) and control port (default `9051`).
 
 If you run your own Tor with a control password, set it in your `torrc`

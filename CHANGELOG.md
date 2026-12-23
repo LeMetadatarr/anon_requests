@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.0.2a2](https://github.com/LeMetadatarr/anon_requests/tree/2.0.2a2) (2026-12-23)
+
+[Full Changelog](https://github.com/LeMetadatarr/anon_requests/compare/2.0.2a1...2.0.2a2)
+
+**Merged pull requests:**
+
+- docs: README, docs index, navigation and agent hints [\#27](https://github.com/LeMetadatarr/anon_requests/pull/27) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [2.0.2a1](https://github.com/LeMetadatarr/anon_requests/tree/2.0.2a1) (2026-12-23)
 
 [Full Changelog](https://github.com/LeMetadatarr/anon_requests/compare/2.0.1a1...2.0.2a1)

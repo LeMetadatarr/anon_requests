@@ -207,3 +207,17 @@ def test_country_codes_of_a_caller_match(caplog):
     session = ProxySession(proxy_provider=getter, country_codes=["Pt"])
     assert session.current_proxy["http"].endswith(":1")
     assert "unknown country 'Lisbon, PT'" in caplog.text
+
+
+def test_a_country_name_is_refused():
+    with pytest.raises(ValueError, match="two-letter"):
+        ProxySession(proxy_provider=_Getter([_entry(1)]), country_codes=["Portugal"])
+
+
+def test_no_more_proxies_says_why():
+    getter = _Getter([_entry(1, country_code="US"), _entry(2, country_code="DE")])
+    with pytest.raises(NoMoreProxies) as error:
+        ProxySession(proxy_provider=getter, country_codes=["PT"])
+    assert str(error.value) == ("no proxy left: 2 entries, 2 usable for this provider, "
+                                "0 with country_code PT, 0 not used yet, "
+                                "0 that passed validation")

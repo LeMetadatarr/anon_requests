@@ -132,6 +132,9 @@ class ProxySession(BaseSession):
         self.proxy_type = proxy_type
         self.anonymity = proxy_anonymity
         self.country_codes = [code.upper() for code in country_codes or []]
+        for code in self.country_codes:
+            if len(code) != 2 or not code.isalpha():
+                raise ValueError(f"country_codes takes two-letter codes, not {code!r}")
         if validate:
             self.proxy_provider.validate()
         self.proxy_provider.use_bad = not ignore_bad

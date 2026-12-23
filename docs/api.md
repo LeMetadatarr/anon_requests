@@ -29,7 +29,7 @@ ProxySession(
 | `proxy_provider` | Source of proxies; defaults to `ProxyLeech` (scrapes public lists). |
 | `proxy_type` | `ProxyType` — `HTTP`/`HTTPS`/`SOCKS4`/`SOCKS5`/`ANY`. |
 | `proxy_anonymity` | `ProxyAnonymity` — `TRANSPARENT`/`ANONYMOUS`/`ELITE`/`ANY`. |
-| `country_codes` | Restrict to these countries (a random one is picked per rotation). |
+| `country_codes` | Restrict to these two-letter country codes, one picked at random per rotation. Another value raises `ValueError`. |
 | `validate` | Test each proxy before use (slower, more reliable). |
 | `ignore_bad` | Drop proxies that failed validation. With `False` they are the last choice. |
 | `local_dns` | Resolve host names on this machine for SOCKS proxies. |
@@ -82,6 +82,7 @@ bookkeeping. Subclass `ProxyGetter` to supply your own source — see
 ## Exceptions
 
 - `NoMoreProxies` — no proxy matches the filters, or `max_tries` proxies failed.
+  The message says how many entries each filter left.
 - `ProxyRequired` — a request had no valid proxy, so it was not sent.
 
 ## `BaseSession` (composition base)

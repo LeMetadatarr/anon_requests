@@ -35,7 +35,8 @@ session = RotatingProxySession(
   SOCKS5 needs `PySocks` (a declared dependency).
 - **`proxy_anonymity`** — `TRANSPARENT` (forwards your IP), `ANONYMOUS`,
   `ELITE` (hides that a proxy is used), `ANY`.
-- **`country_codes`** — restrict egress geography; one is chosen at random each
+- **`country_codes`** — two-letter codes that restrict the exit country (a country
+  name raises `ValueError`); one is chosen at random each
   rotation.
 
 ## Validation & churn handling

@@ -89,6 +89,8 @@ class ProxyGetter:
 
         # scrap fresh
         proxies = self.get_proxy_list()
+        steps = [f"{len(self.all_proxies)} entries",
+                 f"{len(proxies)} usable for this provider"]
 
         # filter by proxy anonymity
         if proxy_anonymity != ProxyAnonymity.ANY:
@@ -97,25 +99,36 @@ class ProxyGetter:
             good_proxies = [p for p in good_proxies if
                             p.get("proxy_anonymity") == proxy_anonymity]
 
+        if proxy_anonymity not in (None, "any"):
+            steps.append(f"{len(proxies)} with proxy_anonymity {str.__str__(proxy_anonymity)}")
+
         # filter by proxy type
         if proxy_type != ProxyType.ANY:
             proxies = [p for p in proxies if p.get("proxy_type") == proxy_type]
             good_proxies = [p for p in good_proxies if
                             p.get("proxy_type") == proxy_type]
 
+        if proxy_type not in (None, "any"):
+            steps.append(f"{len(proxies)} with proxy_type {str.__str__(proxy_type)}")
+
         # filter by country
         if country_code:
-            # TODO country name instead of code ?
             proxies = [p for p in proxies if
                        p.get("country_code") == country_code]
             good_proxies = [p for p in good_proxies if
                             p.get("country_code") == country_code]
+
+        if country_code not in (None, "any"):
+            steps.append(f"{len(proxies)} with country_code {str.__str__(country_code)}")
 
         # don't get same proxy twice
         if not reuse:
             proxies = [p for p in proxies if p not in self.used_proxies]
             good_proxies = [p for p in good_proxies if
                             p not in self.used_proxies]
+
+        if not reuse:
+            steps.append(f"{len(proxies)} not used yet")
 
         # proxies that failed validation: never, or as the last choice
         usable = [p for p in proxies if p not in self.bad_proxies]
@@ -126,7 +139,8 @@ class ProxyGetter:
             proxy = random.choice(good_proxies)
         else:
             if not len(proxies):
-                raise NoMoreProxies
+                steps.append(f"{len(proxies)} that passed validation")
+                raise NoMoreProxies("no proxy left: " + ", ".join(steps))
             proxy = random.choice(proxies)
         self.used_proxies.append(proxy)
         return proxy

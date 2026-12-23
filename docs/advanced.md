@@ -12,7 +12,7 @@ from anon_requests import RotatingProxySession
 
 class MyProxies(ProxyGetter):
     def scrap_proxy_list(self) -> list[dict]:
-        # return [{"urls": {"http": "...", "https": "..."}, "country": "US", ...}, ...]
+        # return [{"urls": {"http": "...", "https": "..."}, "country_code": "US", ...}, ...]
         ...
 
 session = RotatingProxySession(proxy_provider=MyProxies())

@@ -17,9 +17,9 @@ class MyProxies(ProxyGetter):
     def scrap_proxy_list(self) -> list[dict]:
         return [
             {"urls": {"http": "http://1.2.3.4:8080", "https": "http://1.2.3.4:8080"},
-             "country": "US", "type": "http", "anonymity": "elite"},
+             "country_code": "US", "proxy_type": "http", "proxy_anonymity": "elite"},
             {"urls": {"http": "socks5://5.6.7.8:1080", "https": "socks5://5.6.7.8:1080"},
-             "country": "DE", "type": "socks5", "anonymity": "elite"},
+             "country_code": "DE", "proxy_type": "socks5", "proxy_anonymity": "elite"},
         ]
 
 

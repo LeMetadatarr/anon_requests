@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.0.1a1](https://github.com/LeMetadatarr/anon_requests/tree/1.0.1a1) (2026-12-23)
+
+[Full Changelog](https://github.com/LeMetadatarr/anon_requests/compare/1.0.0a5...1.0.1a1)
+
+**Merged pull requests:**
+
+- fix: never send a request without a proxy, resolve names at the proxy [\#17](https://github.com/LeMetadatarr/anon_requests/pull/17) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [1.0.0a5](https://github.com/LeMetadatarr/anon_requests/tree/1.0.0a5) (2026-12-22)
 
 [Full Changelog](https://github.com/LeMetadatarr/anon_requests/compare/1.0.0a4...1.0.0a5)
